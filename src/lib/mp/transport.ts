@@ -28,6 +28,9 @@ export interface Transport {
   addFood(host: string, food: Omit<Food, 'id' | 't'>): void
   /** 음식을 먹는다(바닥에서 없어진다) */
   eatFood(host: string, id: string): void
+  /** 내 트리(짧은 글, 없으면 null)를 올린다 / 다른 사람들의 트리를 듣는다 */
+  setTree(s: string | null): void
+  onTrees(cb: (trees: Record<string, string>) => void): void
   /** 서버 시각 - 내 시각(ms): 오래된 플레이어를 가려낼 때 */
   offset(): number
 }

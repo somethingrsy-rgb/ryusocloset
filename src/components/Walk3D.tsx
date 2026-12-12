@@ -3,13 +3,13 @@ import { SPARKLE_IMG } from './Sparkle'
 import { attachMultiplayer } from './remotePlayers3d'
 import { WANDS, WEAPON_BY_ID, WEAPON_SCALE, getWeapon, subscribeWeapons } from '../lib/weapons'
 import { WeaponShop } from './WeaponShop'
-import { attachXmasTree, type XmasTree3d } from './xmasTree3d'
+import { attachRemoteTrees, attachXmasTree, type XmasTree3d } from './xmasTree3d'
 import { XmasTreeEditor } from './XmasTreeEditor'
-import { loadTree, saveTree, treeGot, type TreeState } from '../lib/xmasTree'
+import { encodeTree, loadTree, saveTree, treeGot, type TreeState } from '../lib/xmasTree'
 import { attachSnowman, NAME_MAX, PARTS, type SnowUi, type Snowman } from './snowman3d'
 import { MONSTERS, loadDex, nextStageIn, stageOf } from '../lib/monsters'
 import { HUD_BUSY } from './MultiplayerBar'
-import { getMp, subscribeMp } from '../lib/mp/session'
+import { getMp, setMyTree, subscribeMp } from '../lib/mp/session'
 import { attachBoss, type BossHunt, type BossUi } from './bossHunt3d'
 import { EXTRA_ANIMALS, animal3dAspect, animal3dUrl, walkingAway } from '../lib/animals3d'
 import * as THREE from 'three'
@@ -31,6 +31,11 @@ import { ANIMAL_H, HOUSE_ART, WINTER, winterTree, createWorld, showBack, signCan
  * 땅을 누르면 그곳으로 걷고, 끌면 둘레를 돈다. 길에 반짝이(✨)가 있으면 가서 줍고, 친구를 누르면 다가가서 이야기한다.
  */
 const WORLD = 70
+/** 카메라가 보는 쪽(아바타 앞) 6칸 자리: 트리를 놓을 곳 */
+const aheadSpot = (w: World) => {
+  const dx = w.me.x - w.camera.position.x, dz = w.me.z - w.camera.position.z, l = Math.hypot(dx, dz) || 1
+  return { x: Math.max(-WORLD + 3, Math.min(WORLD - 3, w.me.x + (dx / l) * 6)), z: Math.max(-WORLD + 3, Math.min(WORLD - 3, w.me.z + (dz / l) * 6)) }
+}
 /** 마지막으로 산책하던 자리·방향(앱을 켜 둔 동안 기억) */
 let lastWalk: { x: number; z: number; yaw: number } | null = null
 /** 집 가운데에서 이만큼 안에 들어오면 들어갈지 묻는다(집 크기 반지름 2.5 + 둘레) */
@@ -106,6 +111,10 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
   const xtRef = useRef<XmasTree3d | null>(null)
   const [tree, setTree] = useState<TreeState>(loadTree)
   const [treeEdit, setTreeEdit] = useState(false)
+  /** 트리를 옮기는 중(걸으면 트리가 내 앞을 따라온다) */
+  const [treeMove, setTreeMove] = useState(false)
+  const treeMoveRef = useRef(false); treeMoveRef.current = treeMove
+  const spotRef = useRef<{ x: number; z: number } | null>(null)
   const treeNow = useRef(tree); treeNow.current = tree
   const zapRef = useRef<() => void>(() => {})
   const fleeRef = useRef<() => void>(() => {})
@@ -124,6 +133,8 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
       bounds: WORLD, start: { x: 0, z: 0 }, yaw: lastWalk?.yaw ?? startYaw(), grass: assetUrl('cafe/3d/grass.webp'), onReady: () => setReady(true),
       // 친구를 누르면 그 친구 앞까지 걸어가서 이야기를 시작한다
       onPick: (o) => {
+        // 내 트리를 누르면 꾸미기 창을 연다
+        if (xtRef.current?.owns(o)) { if (!treeMoveRef.current) { playTap(); setTreeEdit(true) } return }
         // 길가 카페·노점을 누르면 문 앞까지 걸어가서 그쪽으로
         const st = stopOf.get(o)
         if (st) { w.walkTo(st.x, st.z, () => goStop(st.to), 0.5); return }
@@ -477,6 +488,13 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
     // 🎄 나만의 크리스마스 트리(한 그루)
     xtRef.current = WINTER ? attachXmasTree(w) : null
     xtRef.current?.set(treeNow.current)
+    const detachTrees = WINTER ? attachRemoteTrees(w) : () => {}
+    w.onFrame(() => {
+      if (!treeMoveRef.current) return
+      const s = aheadSpot(w)
+      spotRef.current = s
+      xtRef.current?.moveTo(s.x, s.z)
+    })
     w.onFrame((dt, now) => {
       for (const st of stops) { st.sp.update(w.camera); w.face(st.sign, 1) }
       const nearStop = stops.find((st) => Math.hypot(w.me.x - st.x, w.me.z - st.z) < 6)?.to ?? null
@@ -626,7 +644,7 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
         }
       }
     })
-    return () => { lastWalk = { x: w.me.x, z: w.me.z, yaw: w.getYaw() }; snowRef.current?.dispose(); snowRef.current = null; xtRef.current?.dispose(); xtRef.current = null; detachMp(); w.dispose(); world.current = null }
+    return () => { lastWalk = { x: w.me.x, z: w.me.z, yaw: w.getYaw() }; snowRef.current?.dispose(); snowRef.current = null; xtRef.current?.dispose(); xtRef.current = null; detachTrees(); detachMp(); w.dispose(); world.current = null }
   }, [])
 
   // 옷이 바뀌면 아바타 그림을 다시 그려 판에 붙인다
@@ -636,14 +654,17 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
     return () => { alive = false }
   }, [outfit, tweaks])
 
+  // 친구들에게도 보이게(같이 놀기 중일 때): 꾸미는 중·옮기는 중에는 끝난 뒤에 보낸다
+  useEffect(() => { if (!treeEdit && !treeMove) setMyTree(encodeTree(tree)) }, [tree, treeEdit, treeMove])
   useEffect(() => { saveTree(tree); if (!treeEdit) xtRef.current?.set(tree) }, [tree, treeEdit])
   /** 내 앞(걷는 쪽)에 트리를 세울 자리 */
-  const treeSpot = () => {
-    const w = world.current
-    if (!w) return { x: 0, z: 0 }
-    // 카메라가 보는 쪽(아바타 앞)으로 6칸
-    const dx = w.me.x - w.camera.position.x, dz = w.me.z - w.camera.position.z, l = Math.hypot(dx, dz) || 1
-    return { x: Math.max(-WORLD + 3, Math.min(WORLD - 3, w.me.x + (dx / l) * 6)), z: Math.max(-WORLD + 3, Math.min(WORLD - 3, w.me.z + (dz / l) * 6)) }
+  const treeSpot = () => (world.current ? aheadSpot(world.current) : { x: 0, z: 0 })
+  const startMove = () => { setTreeEdit(false); spotRef.current = null; setTreeMove(true) }
+  const endMove = (ok: boolean) => {
+    const s = spotRef.current
+    setTreeMove(false)
+    if (ok && s) setTree((t) => ({ ...t, x: s.x, z: s.z }))
+    else xtRef.current?.set(treeNow.current) // 취소: 원래 자리로
   }
   const openTree = () => { playTap(); if (!tree.planted) setTree({ ...tree, planted: true, ...treeSpot() }); setTreeEdit(true) }
   const endTalk = () => {
@@ -669,7 +690,15 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
           <button aria-label="닫기" onClick={onExit} className="h-10 w-10 rounded-full bg-white/95 text-lg font-bold shadow">✕</button>
         </div>
       </div>
-      {treeEdit && <XmasTreeEditor tree={tree} onChange={setTree} onMove={() => setTree((t) => ({ ...t, ...treeSpot() }))} onClose={() => setTreeEdit(false)} />}
+      {treeMove && (
+        <div className="pointer-events-auto absolute inset-x-3 bottom-12 z-20 mx-auto flex max-w-sm items-center gap-2 rounded-2xl bg-white/95 p-2 shadow-lg">
+          <span className="text-2xl">🎄</span>
+          <p className="m-0 min-w-0 flex-1 text-xs font-black text-[#b3101c]">트리를 옮기는 중 · 걸어서 놓을 곳으로 가요</p>
+          <button onClick={() => { playTap(); endMove(false) }} className="min-h-10 rounded-full bg-[#e6eaf2] px-3 text-sm font-black text-[#44506b]">취소</button>
+          <button onClick={() => { playTap(); endMove(true) }} className="min-h-10 rounded-full bg-[#e0457b] px-3 text-sm font-black text-white">여기에 놓기</button>
+        </div>
+      )}
+      {treeEdit && <XmasTreeEditor tree={tree} onChange={setTree} onMove={startMove} onClose={() => setTreeEdit(false)} />}
       {/* ⛄ 눈사람 만들기: 눈덩이를 밀면서 걸으면 커지고, 다 컸으면 놓기 */}
       {snowUi && (
         <div className="pointer-events-auto absolute inset-x-3 bottom-12 z-20 mx-auto flex max-w-sm items-center gap-2 rounded-2xl bg-white/95 p-2 shadow-lg">
