@@ -54,7 +54,7 @@ export function AddItemModal(props: Props) {
   const options =
     props.kind === 'room'
       ? ROOM_KINDS.filter((k) => (k.id === 'camp') === (props.initial === 'camp')).map((k) => ({ id: k.id as string, icon: k.icon, label: k[lang] }))
-      : CATEGORIES.map((c) => ({ id: c as string, icon: CATEGORY_ICON[c], label: labels[c] }))
+      : CATEGORIES.filter((c) => c !== 'beard' && c !== 'hat').map((c) => ({ id: c as string, icon: CATEGORY_ICON[c], label: labels[c] }))
 
   useEffect(() => {
     if (!file) return setPreview(null)

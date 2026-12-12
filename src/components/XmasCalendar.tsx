@@ -60,8 +60,10 @@ export function XmasCalendar({ onClose }: { onClose: () => void }) {
               className="absolute grid place-items-center overflow-hidden rounded-lg border-0 bg-transparent p-0" style={{ ...tileBox(day), animation: live && !done ? (stage === 'shake' ? 'xc-shake .35s infinite' : 'xc-glow 1.2s infinite') : undefined }}>
               {dim && <span className="absolute inset-0 grid place-items-center bg-[#2b1a16]/60 text-lg">{day < XMAS_FIRST || day < today ? '' : '🔒'}</span>}
               {done && gift && (
-                <span className="absolute inset-0 grid place-items-center bg-[#fff7e0]/90">
-                  {gift.kind === 'coin' ? <span className="text-2xl">🪙</span> : <img src={assetUrl(gift.icon)} alt="" className="h-[80%] w-[80%] object-contain" />}
+                <span className="absolute inset-0 grid place-items-center bg-gradient-to-b from-[#3b3a6b] to-[#6a6fbb]">
+                  {gift.kind === 'coin' ? <span className="text-2xl">🪙</span> : gift.kind === 'weapon'
+                    ? <span className="grid aspect-square h-[92%] rotate-45 place-items-center"><img src={assetUrl(gift.icon)} alt="" className="h-full w-full object-contain" /></span>
+                    : <img src={assetUrl(gift.icon)} alt="" className="h-[80%] w-[80%] object-contain" />}
                 </span>
               )}
               {live && !done && <span className="absolute right-1 bottom-1 rounded-full bg-[#ff4d6d] px-1.5 text-[10px] font-black text-white">열기!</span>}
