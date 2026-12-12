@@ -64,6 +64,22 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
   const cyl = keep(new THREE.CylinderGeometry(1, 1, 1, 10))
   const torus = keep(new THREE.TorusGeometry(1, 0.28, 8, 20))
 
+  // 굴리는 덩이 밑에 깔리는 분홍 동그라미(작을 때도 잘 보이게)
+  const pinkMat = keep(new THREE.MeshBasicMaterial({ color: 0xff5fa8, transparent: true, opacity: 0.85, depthWrite: false }))
+  const ringGeo = keep(new THREE.RingGeometry(0.8, 1, 40))
+  const ringGeo2 = keep(new THREE.CircleGeometry(1, 40))
+  const pinkDisc = keep(new THREE.MeshBasicMaterial({ color: 0xff9ccb, transparent: true, opacity: 0.35, depthWrite: false }))
+  const marker = new THREE.Group()
+  const ringM = new THREE.Mesh(ringGeo, pinkMat); ringM.rotation.x = -Math.PI / 2; marker.add(ringM)
+  const discM = new THREE.Mesh(ringGeo2, pinkDisc); discM.rotation.x = -Math.PI / 2; marker.add(discM)
+  marker.position.y = 0.03; marker.visible = false; scene.add(marker)
+  const syncMarker = (tm = 0) => {
+    if (!on || !ball) { marker.visible = false; return }
+    marker.visible = true
+    marker.position.x = rolling.x; marker.position.z = rolling.z
+    marker.scale.setScalar(Math.max(0.55, rolling.r * 1.5) * (1 + 0.06 * Math.sin(tm * 5)))
+  }
+
   /** 얼굴·목도리·팔을 붙인 완성 눈사람(앞은 +z) */
   const build = (s: SnowSaved) => {
     const g = new THREE.Group()
@@ -181,6 +197,7 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
       if (anim.t >= 1) { const d = anim.done; anim = null; d() }
       return
     }
+    syncMarker(performance.now() / 1000)
     if (!on || !ball) { prevX = w.me.x; prevZ = w.me.z; return }
     // 눈덩이에 닿으면 밀린다(걸은 방향으로), 굴린 만큼 커지고 굴러가는 모양으로 돈다
     const dx = rolling.x - w.me.x, dz = rolling.z - w.me.z, d = Math.hypot(dx, dz) || 1e-6
@@ -216,6 +233,6 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
 
   return {
     start, place, cancel, active: () => on, ballAt: () => (on && ball ? { ...rolling } : null),
-    dispose: () => { cancel(); for (const o of built) scene.remove(o.g) },
+    dispose: () => { cancel(); scene.remove(marker); for (const o of built) scene.remove(o.g) },
   }
 }
