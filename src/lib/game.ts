@@ -176,6 +176,8 @@ export function findItem(id: string): boolean {
   set({ ...state, found: [...state.found, id] })
   return true
 }
+/** (개발자 모드용) 찾은 아이템을 되돌린다 */
+export function unfindItem(id: string) { if (state.found.includes(id)) set({ ...state, found: state.found.filter((x) => x !== id) }) }
 export const eventDone = (placeId: string) => state.events.includes(placeId)
 export const englishDone = (placeId: string) => state.english.includes(placeId)
 /** First completion only; independent of the resident's original event. */

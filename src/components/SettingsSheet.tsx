@@ -6,6 +6,7 @@ import { AvatarHead } from './AvatarHead'
 import { useAvatar } from '../lib/useAvatar'
 import { RefreshButton } from './RefreshButton'
 import { Modal } from './Modal'
+import { devOn, devUndo, setDevOn } from '../lib/xmasCalendar'
 
 interface Props {
   onSaveOutfit: () => Promise<void>
@@ -16,6 +17,7 @@ interface Props {
   sound: boolean
   onSound: () => void
   onLang: () => void
+  onXmasDev: () => void
   onClose: () => void
   onToast: (message: string) => void
 }
@@ -47,10 +49,11 @@ function NameField({ avatar, lang }: { avatar: Avatar; lang: 'ko' | 'en' }) {
 
 const row = 'flex min-h-12 w-full items-center justify-between gap-3 rounded-2xl bg-petal/50 px-4 text-left font-semibold'
 
-export function SettingsSheet({ sound, onSound, onLang, onClose, onToast, onSaveOutfit, onOpenOutfits, savedCount, onBackground, onCamera }: Props) {
+export function SettingsSheet({ sound, onSound, onLang, onClose, onToast, onSaveOutfit, onOpenOutfits, savedCount, onBackground, onCamera, onXmasDev }: Props) {
   const { lang, t } = useI18n()
   const fileRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  const [dev, setDev] = useState(devOn)
   const avatar = useAvatar()
 
   const save = async () => {
@@ -154,6 +157,17 @@ export function SettingsSheet({ sound, onSound, onLang, onClose, onToast, onSave
             e.target.value = ''
           }}
         />
+      </div>
+      <h3 className="mt-4 mb-2 text-sm font-bold">🛠 개발자 모드</h3>
+      <div className="space-y-2 pb-2">
+        <button className={row} aria-pressed={dev} onClick={() => {
+          if (dev) { const n = devUndo(); setDev(false); onToast(`개발자 모드를 껐어요 · 받은 선물 ${n}칸을 되돌렸어요`) } else { setDevOn(true); setDev(true); onToast('개발자 모드: 12~24일 칸을 전부 열 수 있어요') }
+        }}>
+          <span>🎄 크리스마스 선물 12~24일 전부 열기</span>
+          <span className="text-sm text-cocoa-soft">{dev ? '켜짐' : '꺼짐'}</span>
+        </button>
+        {dev && <button className={row} onClick={() => { onXmasDev(); onClose() }}><span>🎁 캘린더 열기</span></button>}
+        {dev && <p className="m-0 text-xs leading-relaxed text-cocoa-soft">확인이 끝나면 위 버튼을 눌러 끄세요. 이 모드로 받은 선물(옷·칼·트리·코인)이 모두 원래대로 돌아가요.</p>}
       </div>
     </Modal>
   )

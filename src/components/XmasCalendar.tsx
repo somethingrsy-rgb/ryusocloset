@@ -3,7 +3,7 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { assetUrl } from '../lib/items'
 import { playServe, playTap } from '../lib/sound'
 import { WEAPON_BY_ID } from '../lib/weapons'
-import { XMAS_FIRST, XMAS_GIFTS, isOpened, openToday, xmasToday, type XmasGift } from '../lib/xmasCalendar'
+import { XMAS_FIRST, XMAS_LAST, XMAS_GIFTS, devOn, isOpened, openDay, openToday, xmasToday, type XmasGift } from '../lib/xmasCalendar'
 
 // 그림(756×1344)에서 24칸의 자리(%)
 const IW = 756, IH = 1344
@@ -23,16 +23,21 @@ const giftText = (g: XmasGift) => {
 }
 
 export function XmasCalendar({ onClose }: { onClose: () => void }) {
+  const dev = devOn()
   const today = xmasToday()
+  const [target, setTarget] = useState(0)
   const [, bump] = useState(0)
   const [stage, setStage] = useState<'idle' | 'shake' | 'pop'>('idle')
   const [got, setGot] = useState<{ day: number; gift: XmasGift } | null>(null)
   useEffect(() => {
     if (stage !== 'shake') return
-    const t = setTimeout(() => { const r = openToday(); if (r) { setGot(r); setStage('pop'); playServe(); bump((n) => n + 1) } else setStage('idle') }, 900)
+    const t = setTimeout(() => { const r = dev ? openDay(target) : openToday(); if (r) { setGot(r); setStage('pop'); playServe(); bump((n) => n + 1) } else setStage('idle') }, 900)
     return () => clearTimeout(t)
   }, [stage])
-  const open = () => { if (stage === 'idle' && today && !isOpened(today)) { playTap(); setStage('shake') } }
+  const canOpen = (day: number) => (dev ? day >= XMAS_FIRST && day <= XMAS_LAST : day === today) && !isOpened(day)
+  const open = (day: number) => { if (stage === 'idle' && canOpen(day)) { playTap(); setTarget(day); setStage('shake') } }
+  /** (개발자 모드) 안 열린 칸을 한꺼번에 연다 */
+  const openAll = () => { for (let d = XMAS_FIRST; d <= XMAS_LAST; d++) openDay(d); bump((n) => n + 1) }
   return (
     <div role="dialog" aria-label="크리스마스 캘린더" className="fixed inset-0 z-[80] flex items-center justify-center bg-black/55 p-2" onClick={(e) => { if (e.target === e.currentTarget && stage !== 'shake') onClose() }}>
       <style>{`
@@ -47,11 +52,11 @@ export function XmasCalendar({ onClose }: { onClose: () => void }) {
         <img src={assetUrl('xmas/calendar.webp')} alt="" draggable={false} className="absolute inset-0 h-full w-full rounded-2xl object-cover shadow-2xl" />
         {Array.from({ length: 24 }, (_, k) => k + 1).map((day) => {
           const gift = XMAS_GIFTS[day]
-          const live = day === today
+          const live = canOpen(day)
           const done = !!gift && isOpened(day)
-          const dim = !live && !done
+          const dim = !live && !done && !dev
           return (
-            <button key={day} aria-label={`${day}일 칸${done ? ' (열었어요)' : live ? ' (오늘, 눌러서 열기)' : ''}`} disabled={!live || done || stage !== 'idle'} onClick={open}
+            <button key={day} aria-label={`${day}일 칸${done ? ' (열었어요)' : live ? ' (오늘, 눌러서 열기)' : ''}`} disabled={!live || done || stage !== 'idle'} onClick={() => open(day)}
               className="absolute grid place-items-center overflow-hidden rounded-lg border-0 bg-transparent p-0" style={{ ...tileBox(day), animation: live && !done ? (stage === 'shake' ? 'xc-shake .35s infinite' : 'xc-glow 1.2s infinite') : undefined }}>
               {dim && <span className="absolute inset-0 grid place-items-center bg-[#2b1a16]/60 text-lg">{day < XMAS_FIRST || day < today ? '' : '🔒'}</span>}
               {done && gift && (
@@ -63,8 +68,9 @@ export function XmasCalendar({ onClose }: { onClose: () => void }) {
             </button>
           )
         })}
-        {!today && <p className="absolute inset-x-6 top-[22%] m-0 rounded-2xl bg-white/90 p-3 text-center text-sm font-black text-[#b3101c]">크리스마스 캘린더는 12월 12일부터 24일까지 열려요 🎄</p>}
-        {today > 0 && stage === 'idle' && !got && <p className="absolute inset-x-8 -bottom-1 m-0 rounded-full bg-white/95 py-1.5 text-center text-xs font-black text-[#b3101c] shadow">{isOpened(today) ? '오늘 선물은 받았어요! 내일 또 와요 🎁' : '반짝이는 오늘 칸을 눌러 보세요 🎁'}</p>}
+        {!today && !dev && <p className="absolute inset-x-6 top-[22%] m-0 rounded-2xl bg-white/90 p-3 text-center text-sm font-black text-[#b3101c]">크리스마스 캘린더는 12월 12일부터 24일까지 열려요 🎄</p>}
+        {dev && stage === 'idle' && !got && <button onClick={openAll} className="absolute inset-x-8 -bottom-1 m-0 rounded-full bg-[#2b6cb0] py-2 text-center text-xs font-black text-white shadow">🛠 개발자 모드: 안 열린 칸 모두 열기</button>}
+        {!dev && today > 0 && stage === 'idle' && !got && <p className="absolute inset-x-8 -bottom-1 m-0 rounded-full bg-white/95 py-1.5 text-center text-xs font-black text-[#b3101c] shadow">{isOpened(today) ? '오늘 선물은 받았어요! 내일 또 와요 🎁' : '반짝이는 오늘 칸을 눌러 보세요 🎁'}</p>}
         {stage !== 'idle' && (
           <div className="absolute inset-0 grid place-items-center rounded-2xl bg-black/55" onClick={() => { if (stage === 'pop') { setStage('idle'); setGot(null) } }}>
             <div className="relative grid w-[78%] place-items-center">
