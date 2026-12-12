@@ -23,7 +23,7 @@ export async function drawTree(t: TreeState, canvas = document.createElement('ca
   return canvas
 }
 
-export interface XmasTree3d { set: (t: TreeState) => void; /** 옮기는 중: 이미 서 있는 트리를 (x, z)로 옮긴다 */ moveTo: (x: number, z: number) => void; dispose: () => void }
+export interface XmasTree3d { set: (t: TreeState) => void; /** 옮기는 중: 이미 서 있는 트리를 (x, z)로 옮긴다 */ moveTo: (x: number, z: number) => void; /** 눌린 물체가 이 트리인가 */ owns: (o: unknown) => boolean; dispose: () => void }
 const TREE_H = 3.6
 
 /** 산책 숲에 서 있는 나만의 트리(한 그루). 상태가 바뀔 때마다 set 으로 다시 그린다 */
@@ -31,7 +31,7 @@ export function attachXmasTree(w: World): XmasTree3d {
   let doll: Doll | null = null, ob: { x: number; z: number; r: number } | null = null, label: THREE.Sprite | null = null
   let tex: THREE.CanvasTexture | null = null, version = 0
   const clear = () => {
-    if (doll) { w.scene.remove(doll.root); doll = null }
+    if (doll) { w.scene.remove(doll.root); const i = w.pickables.indexOf(doll.root); if (i >= 0) w.pickables.splice(i, 1); doll = null }
     if (ob) { const i = w.obstacles.indexOf(ob); if (i >= 0) w.obstacles.splice(i, 1); ob = null }
     label = null
   }
@@ -54,11 +54,12 @@ export function attachXmasTree(w: World): XmasTree3d {
       tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace
       doll = w.paperDoll(tex, TREE_H, TREE_ASPECT)
       doll.root.position.set(t.x, 0, t.z)
+      w.pickables.push(doll.root)
       ob = { x: t.x, z: t.z, r: 0.8 }; w.obstacles.push(ob)
       if (t.name) { label = nameSprite(t.name); doll.body.add(label) }
     }).catch(() => { /* 그림을 못 불러오면 이번엔 못 세운다 */ })
   }
   w.onFrame(() => { if (doll) w.face(doll, 1) })
   const moveTo = (x: number, z: number) => { if (doll) doll.root.position.set(x, 0, z); if (ob) { ob.x = x; ob.z = z } }
-  return { set, moveTo, dispose: () => { version++; clear(); } }
+  return { set, moveTo, owns: (o) => !!doll && o === doll.root, dispose: () => { version++; clear(); } }
 }

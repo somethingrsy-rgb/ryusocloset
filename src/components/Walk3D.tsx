@@ -133,6 +133,8 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
       bounds: WORLD, start: { x: 0, z: 0 }, yaw: lastWalk?.yaw ?? startYaw(), grass: assetUrl('cafe/3d/grass.webp'), onReady: () => setReady(true),
       // 친구를 누르면 그 친구 앞까지 걸어가서 이야기를 시작한다
       onPick: (o) => {
+        // 내 트리를 누르면 꾸미기 창을 연다
+        if (xtRef.current?.owns(o)) { if (!treeMoveRef.current) { playTap(); setTreeEdit(true) } return }
         // 길가 카페·노점을 누르면 문 앞까지 걸어가서 그쪽으로
         const st = stopOf.get(o)
         if (st) { w.walkTo(st.x, st.z, () => goStop(st.to), 0.5); return }
