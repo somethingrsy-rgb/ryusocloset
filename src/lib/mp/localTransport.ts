@@ -12,6 +12,8 @@ export function localTransport(): Transport {
   let chatCb: (m: ChatMsg[]) => void = () => {}
   let beat = 0
   const trees: Record<string, string> = {}
+  const snows: Record<string, string> = {}
+  let snowCb: (t: Record<string, string>) => void = () => {}
   let treeCb: (t: Record<string, string>) => void = () => {}
   const bosses: Record<string, Boss> = {}
   // 집 놀이: 집(방 꾸밈)과 바닥 음식. 지켜보는 쪽에 알려 준다
@@ -32,13 +34,14 @@ export function localTransport(): Transport {
       ch.onmessage = (e) => {
         const m = e.data as { type: string; uid: string; state?: unknown; msg?: ChatMsg }
         if (m.type === 'p') { const p = sanePlayer(m.state); if (p) { players[m.uid] = { ...p, t: Date.now() }; emit() } }
-        else if (m.type === 'hi') { send(); if (trees[uid]) ch?.postMessage({ type: 'tree', uid, s: trees[uid] }); for (const [room, b] of Object.entries(bosses)) ch?.postMessage({ type: 'boss', uid, room, boss: b }); myHome() }
+        else if (m.type === 'hi') { send(); if (trees[uid]) ch?.postMessage({ type: 'tree', uid, s: trees[uid] }); if (snows[uid]) ch?.postMessage({ type: 'snow', uid, s: snows[uid] }); for (const [room, b] of Object.entries(bosses)) ch?.postMessage({ type: 'boss', uid, room, boss: b }); myHome() }
         else if (m.type === 'home') { const h = (m as { home?: Home | null }).home; if (h) homes[m.uid] = h; else delete homes[m.uid]; tellWatch(m.uid) }
         else if (m.type === 'food+') { const x = m as unknown as { host: string; food: Food }; const f = saneFood(x.food?.id, x.food); if (f) { (foods[x.host] ??= {})[f.id] = f; tellWatch(x.host) } }
         else if (m.type === 'food-') { const x = m as unknown as { host: string; id: string }; if (foods[x.host]) { delete foods[x.host][x.id]; tellWatch(x.host) } }
         else if (m.type === 'boss') { const x = m as { boss?: unknown; room?: string }, b = saneBoss(x.boss), room = x.room ?? 'walk', cur = bosses[room]; if (b && (!cur || b.id !== cur.id || b.hp < cur.hp)) setBoss(room, b, false) }
         else if (m.type === 'tree') { const v = (m as { s?: string | null }).s; if (typeof v === 'string') trees[m.uid] = v; else delete trees[m.uid]; treeCb({ ...trees }) }
-        else if (m.type === 'bye') { delete players[m.uid]; delete trees[m.uid]; treeCb({ ...trees }); emit(); if (homes[m.uid]) { delete homes[m.uid]; tellWatch(m.uid) } }
+        else if (m.type === 'snow') { const v = (m as { s?: string | null }).s; if (typeof v === 'string') snows[m.uid] = v; else delete snows[m.uid]; snowCb({ ...snows }) }
+        else if (m.type === 'bye') { delete players[m.uid]; delete trees[m.uid]; delete snows[m.uid]; snowCb({ ...snows }); treeCb({ ...trees }); emit(); if (homes[m.uid]) { delete homes[m.uid]; tellWatch(m.uid) } }
         else if (m.type === 'chat' && m.msg) { chat.push(m.msg); chatCb(chat.slice(-30)) }
       }
       ch.postMessage({ type: 'hi', uid })
@@ -61,6 +64,8 @@ export function localTransport(): Transport {
     onBosses(cb) { bossCb = cb },
     setTree(str) { if (str === null) delete trees[uid]; else trees[uid] = str; ch?.postMessage({ type: 'tree', uid, s: str }); treeCb({ ...trees }) },
     onTrees(cb) { treeCb = cb },
+    setSnow(str) { if (str === null) delete snows[uid]; else snows[uid] = str; ch?.postMessage({ type: 'snow', uid, s: str }); snowCb({ ...snows }) },
+    onSnow(cb) { snowCb = cb },
     openHome(home) { homes[uid] = { ...home, t: Date.now() }; ch?.postMessage({ type: 'home', uid, home: homes[uid] }); tellWatch(uid) },
     closeHome() { delete homes[uid]; ch?.postMessage({ type: 'home', uid, home: null }); tellWatch(uid) },
     watchHome(host, cb) { const w = { host, cb }; watchers.add(w); cb(homes[host] ?? null, Object.values(foods[host] ?? {})); return () => { watchers.delete(w) } },

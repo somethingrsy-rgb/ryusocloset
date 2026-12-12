@@ -12,12 +12,12 @@ import type { Transport } from './transport'
 export type Status = 'off' | 'connecting' | 'on' | 'full' | 'error'
 export interface MpState { status: Status; /** 내가 지금 있는 곳 */ room: Where; /** room 이 home 이면 그 집 주인 uid */ host: string | null;
   /** 놀러 가려는(가 있는) 친구 집 주인 uid: 앱이 그 집 화면을 띄운다 */ visiting: string | null; /** 내 집을 열었는지 */ hosting: boolean;
-  /** 지켜보는 집(내 집이나 놀러 간 집)과 그 바닥 음식 */ home: Home | null; foods: Food[]; uid: string | null; players: Record<string, PlayerState>; chat: ChatMsg[]; /** 같이 사냥하는 대왕 몬스터(장소마다) */ bosses: Record<string, Boss>; /** 다른 사람들의 트리(uid → 짧은 글) */ trees: Record<string, string>; error: string | null }
+  /** 지켜보는 집(내 집이나 놀러 간 집)과 그 바닥 음식 */ home: Home | null; foods: Food[]; uid: string | null; players: Record<string, PlayerState>; chat: ChatMsg[]; /** 같이 사냥하는 대왕 몬스터(장소마다) */ bosses: Record<string, Boss>; /** 다른 사람들의 트리(uid → 짧은 글) */ trees: Record<string, string>; /** 다른 사람들의 눈사람(uid → 짧은 글) */ snow: Record<string, string>; error: string | null }
 
 const NAME_KEY = 'ryuso.mp.name'
 export const savedName = () => { try { return cleanName(localStorage.getItem(NAME_KEY)) } catch { return '' } }
 
-let state: MpState = { status: 'off', room: 'none', host: null, visiting: null, hosting: false, home: null, foods: [], uid: null, players: {}, chat: [], bosses: {}, trees: {}, error: null }
+let state: MpState = { status: 'off', room: 'none', host: null, visiting: null, hosting: false, home: null, foods: [], uid: null, players: {}, chat: [], bosses: {}, trees: {}, snow: {}, error: null }
 const listeners = new Set<() => void>()
 const set = (p: Partial<MpState>) => { state = { ...state, ...p }; listeners.forEach((f) => f()) }
 export const getMp = () => state
@@ -34,7 +34,7 @@ export async function joinMp(name: string, look: Look) {
   const id = ++joinId
   myName = cleanName(name) || '친구'
   try { localStorage.setItem(NAME_KEY, myName) } catch { /* 이번만 */ }
-  set({ status: 'connecting', error: null, players: {}, chat: [], bosses: {}, trees: {} })
+  set({ status: 'connecting', error: null, players: {}, chat: [], bosses: {}, trees: {}, snow: {} })
   try {
     const t: Transport = localTest && !firebaseReady
       ? (await import('./localTransport')).localTransport()
@@ -48,6 +48,7 @@ export async function joinMp(name: string, look: Look) {
     t.onChat((chat) => set({ chat }))
     t.onBosses((bosses) => set({ bosses }))
     t.onTrees((trees) => set({ trees }))
+    t.onSnow((snow) => set({ snow }))
     const r = await t.join({ name: myName, room: state.room, ...(state.host ? { host: state.host } : {}), ...pos, look })
     if (id !== joinId) { t.leave(); return }
     if (r.full) { set({ status: 'full', uid: r.uid }); return }
@@ -55,6 +56,7 @@ export async function joinMp(name: string, look: Look) {
     lastSent = { ...pos, at: performance.now() }
     set({ status: 'on', uid: r.uid })
     if (myTree !== null) t.setTree(myTree)
+    if (mySnow !== null) t.setSnow(mySnow)
   } catch (e) {
     if (id === joinId) set({ status: 'error', error: e instanceof Error ? e.message : String(e) })
   }
@@ -66,7 +68,7 @@ export function leaveMp() {
   tr?.leave()
   tr = null
   lastSent = null
-  if (state.status !== 'off') set({ status: 'off', players: {}, chat: [], bosses: {}, trees: {}, uid: null, visiting: null, hosting: false, home: null, foods: [] })
+  if (state.status !== 'off') set({ status: 'off', players: {}, chat: [], bosses: {}, trees: {}, snow: {}, uid: null, visiting: null, hosting: false, home: null, foods: [] })
 }
 
 /** 3D 장면이 매 프레임 부른다: 보낼 때가 된 것만 보낸다 */
@@ -81,6 +83,8 @@ export function setPos(x: number, z: number, dir: 1 | -1, moving: boolean) {
 /** 내 트리를 친구들에게 보여 준다(null 이면 내림). 같이 놀기에 들어가기 전에 불러도 기억했다가 들어갈 때 올린다 */
 let myTree: string | null = null
 export function setMyTree(str: string | null) { if (str === myTree) return; myTree = str; tr?.setTree(str) }
+let mySnow: string | null = null
+export function setMySnow(str: string | null) { if (str === mySnow) return; mySnow = str; tr?.setSnow(str) }
 export function setLook(look: Look) { tr?.update({ look }) }
 /** 3D 카페·농장·산책에 들어오고 나갈 때(나가면 'none'). 들어오기 전 상태에서도 기억해 둔다 */
 export function setWhere(room: Where, host: string | null = null) {

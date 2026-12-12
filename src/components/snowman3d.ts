@@ -4,6 +4,7 @@
  * 다 만든 눈사람은 이 기기에 저장해서(최대 12개) 다음에 와도 그 자리에 서 있다.
  */
 import * as THREE from 'three'
+import { getMp, setMySnow } from '../lib/mp/session'
 import { actFarm } from '../lib/farm'
 import { playOrder, playServe, playTap } from '../lib/sound'
 import type { World } from './world3d'
@@ -21,6 +22,26 @@ const MAX_SAVED = 12
 export interface SnowSaved { x: number; z: number; r: [number, number]; yaw: number; name?: string }
 export interface SnowUi { part: 0 | 1; pct: number; ready: boolean; msg: string | null; /** 다 만들었고 이름을 짓는 중 */ naming?: boolean }
 export const NAME_MAX = 10
+export const SNOW_WIRE_MAX = 1400
+/** 친구들에게 보여 주려고 눈사람들을 짧은 글로: v1|x,z,yaw,r0,r1,이름;… (소수 둘째 자리까지) */
+export function encodeSnow(list: SnowSaved[]): string | null {
+  if (!list.length) return null
+  const f = (n: number) => String(Math.round(n * 100) / 100)
+  return 'v1|' + list.slice(-12).map((s) => [f(s.x), f(s.z), f(s.yaw), f(s.r[0]), f(s.r[1]), (s.name ?? '').replace(/[|,;]/g, ' ').slice(0, NAME_MAX)].join(',')).join(';')
+}
+export function decodeSnow(v: unknown): SnowSaved[] {
+  if (typeof v !== 'string' || v.length > SNOW_WIRE_MAX || !v.startsWith('v1|')) return []
+  const out: SnowSaved[] = []
+  for (const e of v.slice(3).split(';').slice(0, 12)) {
+    const a = e.split(',')
+    if (a.length !== 6) continue
+    const [x, z, yaw, r0, r1] = a.slice(0, 5).map(Number)
+    if (![x, z, yaw, r0, r1].every(Number.isFinite) || Math.abs(x) > 200 || Math.abs(z) > 200) continue
+    const cl = (r: number, part: 0 | 1) => Math.max(PARTS[part].r0, Math.min(PARTS[part].cap, r))
+    out.push({ x, z, yaw, r: [cl(r0, 0), cl(r1, 1)], ...(a[5].trim() ? { name: a[5].trim().slice(0, NAME_MAX) } : {}) })
+  }
+  return out
+}
 export interface Snowman {
   start: () => void
   /** 지금 굴리는 덩이를 놓는다 */
@@ -128,6 +149,24 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
   const built: { g: THREE.Group; ob: { x: number; z: number; r: number } }[] = []
   const saved = loadSnowmen()
   for (const s of saved) built.push(build(s))
+  setMySnow(encodeSnow(saved))
+  // 같이 놀기 중인 친구들이 만든 눈사람도 보인다
+  const friendsBuilt = new Map<string, { key: string; list: { g: THREE.Group; ob: { x: number; z: number; r: number } }[] }>()
+  const dropFriend = (uid: string) => { const f = friendsBuilt.get(uid); if (!f) return; for (const o of f.list) { scene.remove(o.g); const i = w.obstacles.indexOf(o.ob); if (i >= 0) w.obstacles.splice(i, 1) } friendsBuilt.delete(uid) }
+  let pollT = 0
+  w.onFrame((dt) => {
+    pollT += dt; if (pollT < 0.5) return
+    pollT = 0
+    const mp = getMp(), seen = new Set<string>()
+    if (mp.status === 'on') for (const [uid, str] of Object.entries(mp.snow)) {
+      if (uid === mp.uid) continue
+      seen.add(uid)
+      if (friendsBuilt.get(uid)?.key === str) continue
+      dropFriend(uid)
+      friendsBuilt.set(uid, { key: str, list: decodeSnow(str).map(build) })
+    }
+    for (const uid of [...friendsBuilt.keys()]) if (!seen.has(uid)) dropFriend(uid)
+  })
 
   // 지금 만드는 중
   let on = false, part: 0 | 1 = 0, rolled = 0, ball: THREE.Mesh | null = null, prevX = 0, prevZ = 0
@@ -178,7 +217,7 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
     const next = [...saved, s].slice(-MAX_SAVED)
     saved.length = 0; saved.push(...next)
     while (built.length > MAX_SAVED) { const o = built.shift()!; scene.remove(o.g); const i = w.obstacles.indexOf(o.ob); if (i >= 0) w.obstacles.splice(i, 1) }
-    saveSnowmen(saved)
+    saveSnowmen(saved); setMySnow(encodeSnow(saved))
     actFarm({ type: 'earn', amount: 5 })
     playServe()
     on = false; opts.onUi(null)
@@ -189,7 +228,7 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
     const n = name.trim().slice(0, NAME_MAX)
     const i = saved.length - 1
     if (n && i >= 0 && built.length) {
-      saved[i].name = n; saveSnowmen(saved)
+      saved[i].name = n; saveSnowmen(saved); setMySnow(encodeSnow(saved))
       built[built.length - 1].g.add(label(n, stackY(saved[i].r)[1] + saved[i].r[1] * 2.1 + 0.3))
     }
     if (!on) opts.onUi(null)
@@ -261,6 +300,6 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
 
   return {
     start, place, cancel, nameLast, active: () => on, ballAt: () => (on && ball ? { ...rolling } : null),
-    dispose: () => { cancel(); scene.remove(marker); for (const o of built) scene.remove(o.g) },
+    dispose: () => { cancel(); scene.remove(marker); for (const o of built) scene.remove(o.g); for (const uid of [...friendsBuilt.keys()]) dropFriend(uid) },
   }
 }
