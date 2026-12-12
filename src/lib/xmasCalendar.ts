@@ -18,14 +18,14 @@ export type XmasGift =
 
 /** 날짜별 선물(12일 ~ 24일) */
 export const XMAS_GIFTS: Record<number, XmasGift> = {
-  12: { kind: 'item', id: 'shoes_santa_boots', name: '산타 부츠', icon: 'assets/thumbs/shoes_santa_boots.webp' },
-  13: { kind: 'item', id: 'bottom_santa_trousers', name: '산타 바지', icon: 'assets/thumbs/bottom_santa_trousers.webp' },
-  14: { kind: 'item', id: 'accessory_santa_beard', name: '산타 수염', icon: 'assets/thumbs/accessory_santa_beard.webp' },
-  15: { kind: 'tree', part: 'tree', name: '크리스마스 나무', icon: 'xmas/icon_tree.webp' },
-  16: { kind: 'item', id: 'outer_santa_coat', name: '산타 코트', icon: 'assets/thumbs/outer_santa_coat.webp' },
-  17: { kind: 'tree', part: 'lights', name: '트리 전구', icon: 'xmas/icon_lights.webp' },
-  18: { kind: 'weapon', id: 'sword_xmas_candy', name: '사탕 지팡이 칼', icon: 'travel/sword/xmas_candy_up.webp' },
-  19: { kind: 'tree', part: 'orn', name: '트리 구슬 39종', icon: 'xmas/icon_orn.webp' },
+  12: { kind: 'tree', part: 'tree', name: '크리스마스 나무', icon: 'xmas/icon_tree.webp' },
+  13: { kind: 'tree', part: 'lights', name: '트리 전구', icon: 'xmas/icon_lights.webp' },
+  14: { kind: 'tree', part: 'orn', name: '트리 구슬 39종', icon: 'xmas/icon_orn.webp' },
+  15: { kind: 'item', id: 'shoes_santa_boots', name: '산타 부츠', icon: 'assets/thumbs/shoes_santa_boots.webp' },
+  16: { kind: 'item', id: 'bottom_santa_trousers', name: '산타 바지', icon: 'assets/thumbs/bottom_santa_trousers.webp' },
+  17: { kind: 'item', id: 'accessory_santa_beard', name: '산타 수염', icon: 'assets/thumbs/accessory_santa_beard.webp' },
+  18: { kind: 'item', id: 'outer_santa_coat', name: '산타 코트', icon: 'assets/thumbs/outer_santa_coat.webp' },
+  19: { kind: 'weapon', id: 'sword_xmas_candy', name: '사탕 지팡이 칼', icon: 'travel/sword/xmas_candy_up.webp' },
   20: { kind: 'room', id: 'furniture_snow_globe', name: '크리스마스 스노우볼', icon: 'assets/room/thumbs/gift_snow_globe.webp' },
   21: { kind: 'weapon', id: 'sword_xmas_ice', name: '얼음 별 칼', icon: 'travel/sword/xmas_ice_up.webp' },
   22: { kind: 'coin', amount: 50, name: '코인 50개' },
@@ -37,9 +37,19 @@ const KEY = 'ryuso.xmas.opened'
 const stamp = (day: number, now: Date) => `${now.getFullYear()}-${day}`
 const load = (): string[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] } }
 
+/** 선물 순서를 바꾸기 전에 12~14일 칸을 이미 열었던 사람에게, 새로 12~14일에 들어간 트리 선물을 채워 준다(한 번만) */
+const MIGRATE_KEY = 'ryuso.xmas.v2'
+function migrate(now: Date) {
+  try {
+    if (localStorage.getItem(MIGRATE_KEY)) return
+    localStorage.setItem(MIGRATE_KEY, '1')
+    for (let d = 12; d <= 14; d++) { const g = XMAS_GIFTS[d]; if (g.kind === 'tree' && load().includes(stamp(d, now))) addTreePart(g.part) }
+  } catch { /* 이번만 */ }
+}
+
 /** 오늘이 캘린더의 몇 일째 칸인지(12월 12~24일이 아니면 0) */
 export const xmasToday = (now = new Date()) => (now.getMonth() === 11 && now.getDate() >= XMAS_FIRST && now.getDate() <= XMAS_LAST ? now.getDate() : 0)
-export const isOpened = (day: number, now = new Date()) => load().includes(stamp(day, now))
+export const isOpened = (day: number, now = new Date()) => { migrate(now); return load().includes(stamp(day, now)) }
 /** 오늘 칸을 아직 안 열었으면 오늘 날짜, 아니면 0 */
 export const pendingDay = (now = new Date()) => { const d = xmasToday(now); return d && !isOpened(d, now) ? d : 0 }
 
