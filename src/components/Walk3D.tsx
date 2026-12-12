@@ -114,6 +114,8 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
   /** 트리를 옮기는 중(걸으면 트리가 내 앞을 따라온다) */
   const [treeMove, setTreeMove] = useState(false)
   const treeMoveRef = useRef(false); treeMoveRef.current = treeMove
+  // 눈사람 만들기·트리 꾸미기·옮기기를 하는 동안은 그것만 한다: 집 들어가기·가게 문·몬스터 싸움이 끼어들지 않는다
+  const makingRef = useRef(false); makingRef.current = !!snowUi || treeEdit || treeMove
   const spotRef = useRef<{ x: number; z: number } | null>(null)
   const treeNow = useRef(tree); treeNow.current = tree
   const zapRef = useRef<() => void>(() => {})
@@ -388,7 +390,7 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
     }
     const monOf = new Map(monsters.map((m) => [m.doll.root as THREE.Object3D, m.k]))
     const startBattle = (k: number) => {
-      if (battleRef.current !== null || talking.current !== null || monsters[k].freed) return
+      if (battleRef.current !== null || talking.current !== null || monsters[k].freed || makingRef.current) return
       monsters[k].hits = 0
       monFace(monsters[k], false)
       // 아바타 옆(화면에서 오른쪽)으로 와서 선다: 아바타에 가려지지 않게
@@ -466,7 +468,8 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
     }
     const boss = attachBoss(w, 'walk', {
       spot: bossSpot,
-      canFight: () => battleRef.current === null && talking.current === null,
+      canFight: () => battleRef.current === null && talking.current === null && !makingRef.current,
+      paused: () => makingRef.current,
       onUi: setBossUi,
       onDone: (d) => { setDex(loadDex()); setBossDone(d) },
     })
@@ -499,10 +502,10 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
       for (const st of stops) { st.sp.update(w.camera); w.face(st.sign, 1) }
       const nearStop = stops.find((st) => Math.hypot(w.me.x - st.x, w.me.z - st.z) < 6)?.to ?? null
       // 가게 문 앞까지 걸어가면 바로 그쪽으로 간다
-      const atDoor = battleRef.current === null && talking.current === null ? stops.find((st) => Math.hypot(w.me.x - st.x, w.me.z - st.z) < 1.6) : undefined
+      const atDoor = battleRef.current === null && talking.current === null && !makingRef.current ? stops.find((st) => Math.hypot(w.me.x - st.x, w.me.z - st.z) < 1.6) : undefined
       if (atDoor) goStop(atDoor.to)
       // 집 앞·뒤·옆 어디든 가까이 가면 「들어갈까요?」 묻는다(아니요 하면 멀어졌다 다시 올 때까지 묻지 않는다)
-      const nearHouse = battleRef.current === null && talking.current === null && !entering ? houses.find((h) => Math.hypot(w.me.x - h.hx, w.me.z - h.hz) < HOUSE_NEAR) : undefined
+      const nearHouse = battleRef.current === null && talking.current === null && !entering && !makingRef.current ? houses.find((h) => Math.hypot(w.me.x - h.hx, w.me.z - h.hz) < HOUSE_NEAR) : undefined
       if (declined && Math.hypot(w.me.x - declined.hx, w.me.z - declined.hz) > HOUSE_NEAR + 2) declined = null
       const ask = nearHouse && nearHouse !== declined ? nearHouse : null
       if (ask !== asked) { asked = ask; setAskHouse(ask ? ask.name : null) }

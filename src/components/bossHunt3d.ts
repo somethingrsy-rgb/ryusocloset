@@ -45,6 +45,8 @@ export function attachBoss(w: World, room: Room, opts: {
   power?: number
   /** 싸우는 동안 고른 마법봉·검을 아바타 손에 들려 준다(산책은 자기가 따로 그린다) */
   holdWeapon?: boolean
+  /** true 인 동안은 싸움도 공격도 쉰다(눈사람·트리를 만드는 중) */
+  paused?: () => boolean
 }): BossHunt {
   const texCache = new Map<string, THREE.Texture>()
   const monTex = (id: string, mood: 'angry' | 'happy') => { const k = `${id}_${mood}`; if (!texCache.has(k)) texCache.set(k, w.texOf(assetUrl(`travel/monster/${k}.webp`))); return texCache.get(k)! }
@@ -103,6 +105,7 @@ export function attachBoss(w: World, room: Room, opts: {
   const ATK_WARN = 1.1
   const attackFrame = (dt: number, now: number) => {
     const t = performance.now()
+    if (opts.paused?.()) { if (atk) { w.scene.remove(atk.orb); atk.orb.material.dispose(); atk = null } warn.visible = false; dizzy.visible = false; bs.fight = false; bs.cool = true; nextAtk = 0; return }
     dizzy.visible = t < stunUntil
     if (dizzy.visible) { dizzy.position.set(w.me.x, AVATAR_H + 0.35, w.me.z); dizzy.material.rotation += dt * 5 }
     if (atk) {

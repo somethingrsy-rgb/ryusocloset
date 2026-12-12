@@ -25,6 +25,7 @@ export function firebaseTransport(): Transport {
   let chatCb: (m: ChatMsg[]) => void = () => {}
   let off: Unsubscribe[] = []
   let skew = 0
+  let snowCb: (t: Record<string, string>) => void = () => {}
   let treeCb: (t: Record<string, string>) => void = () => {}
   return {
     async join(state) {
@@ -61,6 +62,7 @@ export function firebaseTransport(): Transport {
       bossRef = ref(db, 'lobby/bosses')
       off.push(onValue(bossRef, (s) => { const out: Record<string, Boss> = {}; s.forEach((c) => { const b = saneBoss(c.val()); if (b && c.key) out[c.key] = b }); bossCb(out) }))
       off.push(onValue(ref(db, 'lobby/trees'), (s) => { const out: Record<string, string> = {}; s.forEach((c) => { const v = c.child('s').val(); if (c.key && typeof v === 'string') out[c.key] = v }); treeCb(out) }))
+      off.push(onValue(ref(db, 'lobby/snow'), (s) => { const out: Record<string, string> = {}; s.forEach((c) => { const v = c.child('s').val(); if (c.key && typeof v === 'string') out[c.key] = v }); snowCb(out) }))
       return { uid: user.uid, full: false }
     },
     update(part) {
@@ -90,6 +92,14 @@ export function firebaseTransport(): Transport {
       set(r, { s: str, t: serverTimestamp() }).catch(() => {})
     },
     onTrees(cb) { treeCb = cb },
+    setSnow(str) {
+      if (!db || !uid) return
+      const r = ref(db, `lobby/snow/${uid}`)
+      if (str === null) { onDisconnect(r).cancel().catch(() => {}); remove(r).catch(() => {}); return }
+      onDisconnect(r).remove().catch(() => {})
+      set(r, { s: str, t: serverTimestamp() }).catch(() => {})
+    },
+    onSnow(cb) { snowCb = cb },
     openHome(home) {
       if (!db || !uid) return
       const r = ref(db, `lobby/homes/${uid}`)
@@ -123,6 +133,7 @@ export function firebaseTransport(): Transport {
       if (me) { onDisconnect(me).cancel().catch(() => {}); remove(me).catch(() => {}) }
       if (db && uid) { const h = ref(db, `lobby/homes/${uid}`); onDisconnect(h).cancel().catch(() => {}); remove(h).catch(() => {}) }
       if (db && uid) { const h = ref(db, `lobby/trees/${uid}`); onDisconnect(h).cancel().catch(() => {}); remove(h).catch(() => {}) }
+      if (db && uid) { const h = ref(db, `lobby/snow/${uid}`); onDisconnect(h).cancel().catch(() => {}); remove(h).catch(() => {}) }
       me = null
       chatRef = null
       bossRef = null

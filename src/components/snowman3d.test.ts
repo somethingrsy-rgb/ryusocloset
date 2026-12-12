@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GROW, PARTS, radiusFor, stackY } from './snowman3d'
+import { GROW, PARTS, decodeSnow, encodeSnow, radiusFor, stackY } from './snowman3d'
 
 describe('눈사람', () => {
   it('굴린 만큼 커지고 덩이마다 정한 크기를 넘지 않는다', () => {
@@ -71,5 +71,21 @@ describe('눈사람 만들기(가짜 세상에서 한 바퀴)', () => {
     sn.nameLast('  눈이눈이눈이눈이눈이눈이  ')
     expect(JSON.parse(localStorage.getItem('ryuso.walk.snowmen')!)[0].name).toBe('눈이눈이눈이눈이눈이')
     expect(ui).toBeNull()
+  })
+})
+
+describe('눈사람을 친구에게 보내는 글', () => {
+  it('없으면 보내지 않는다', () => expect(encodeSnow([])).toBeNull())
+  it('보냈다 받으면 같다(이름의 구분 글자는 빈칸으로)', () => {
+    const l = [{ x: 3.5, z: -2, yaw: 1.2, r: [0.5, 0.3] as [number, number], name: '눈,돌이' }, { x: 9, z: 9, yaw: 0, r: [0.4, 0.2] as [number, number] }]
+    const d = decodeSnow(encodeSnow(l))
+    expect(d).toHaveLength(2)
+    expect(d[0]).toMatchObject({ x: 3.5, z: -2, yaw: 1.2, r: [0.5, 0.3], name: '눈 돌이' })
+    expect(d[1].name).toBeUndefined()
+  })
+  it('열두 개가 가득 차도 길이 제한 안, 이상한 글은 버린다', () => {
+    const l = Array.from({ length: 12 }, () => ({ x: -199.99, z: -199.99, yaw: -3.14, r: [0.65, 0.42] as [number, number], name: '가나다라마바사아자차' }))
+    expect(encodeSnow(l)!.length).toBeLessThan(1400)
+    for (const v of [null, 4, 'x', 'v2|1', 'v1|a,b,c,d,e,f', 'v1|999,0,0,0.5,0.3,']) expect(decodeSnow(v)).toEqual([])
   })
 })
