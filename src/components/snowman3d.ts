@@ -18,13 +18,16 @@ export const GROW = 0.06
 const SAVE_KEY = 'ryuso.walk.snowmen'
 const MAX_SAVED = 12
 
-export interface SnowSaved { x: number; z: number; r: [number, number]; yaw: number }
-export interface SnowUi { part: 0 | 1; pct: number; ready: boolean; msg: string | null }
+export interface SnowSaved { x: number; z: number; r: [number, number]; yaw: number; name?: string }
+export interface SnowUi { part: 0 | 1; pct: number; ready: boolean; msg: string | null; /** 다 만들었고 이름을 짓는 중 */ naming?: boolean }
+export const NAME_MAX = 10
 export interface Snowman {
   start: () => void
   /** 지금 굴리는 덩이를 놓는다 */
   place: () => void
   cancel: () => void
+  /** 방금 만든 눈사람에 이름을 붙이고(빈 이름은 건너뜀) 이름짓기를 닫는다 */
+  nameLast: (name: string) => void
   active: () => boolean
   /** 굴리는 눈덩이의 자리와 크기(시험·표시용) */
   ballAt: () => { x: number; z: number; r: number } | null
@@ -39,8 +42,9 @@ export const loadSnowmen = (): SnowSaved[] => {
     for (const s of v) {
       if (!s || ![s.x, s.z, s.yaw].every(Number.isFinite) || !Array.isArray(s.r) || !s.r.every(Number.isFinite)) continue
       // 예전 3단 눈사람은 몸과 머리만 남긴다
-      if (s.r.length === 3) out.push({ x: s.x, z: s.z, yaw: s.yaw, r: [s.r[0], s.r[2]] })
-      else if (s.r.length === 2) out.push({ x: s.x, z: s.z, yaw: s.yaw, r: [s.r[0], s.r[1]] })
+      const name = typeof s.name === 'string' ? s.name.slice(0, NAME_MAX) : undefined
+      if (s.r.length === 3) out.push({ x: s.x, z: s.z, yaw: s.yaw, name, r: [s.r[0], s.r[2]] })
+      else if (s.r.length === 2) out.push({ x: s.x, z: s.z, yaw: s.yaw, name, r: [s.r[0], s.r[1]] })
     }
     return out.slice(-MAX_SAVED)
   } catch { return [] }
@@ -80,6 +84,21 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
     marker.scale.setScalar(Math.max(0.55, rolling.r * 1.5) * (1 + 0.06 * Math.sin(tm * 5)))
   }
 
+  /** 이름표(항상 카메라를 보는 글자판) */
+  const label = (name: string, y: number) => {
+    if (typeof document === 'undefined') return new THREE.Object3D()
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64
+    const x = c.getContext('2d')
+    if (x) {
+      x.fillStyle = 'rgba(255,255,255,0.92)'; x.beginPath(); x.roundRect(4, 4, 248, 56, 28); x.fill()
+      x.fillStyle = '#2b5f8f'; x.font = '900 32px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(name, 128, 34, 224)
+    }
+    const tex = keep(new THREE.CanvasTexture(c)); tex.colorSpace = THREE.SRGBColorSpace
+    const sp = new THREE.Sprite(keep(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false })))
+    sp.scale.set(2.2, 0.55, 1); sp.position.y = y
+    return sp
+  }
+
   /** 얼굴·목도리·팔을 붙인 완성 눈사람(앞은 +z) */
   const build = (s: SnowSaved) => {
     const g = new THREE.Group()
@@ -98,6 +117,7 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
     }
     const hatBrim = new THREE.Mesh(cyl, dark); hatBrim.scale.set(rh * 0.85, 0.03, rh * 0.85); hatBrim.position.y = hy + rh * 0.88; g.add(hatBrim)
     const hatTop = new THREE.Mesh(cyl, dark); hatTop.scale.set(rh * 0.5, rh * 0.7, rh * 0.5); hatTop.position.y = hy + rh * 0.88 + rh * 0.35; g.add(hatTop)
+    if (s.name) g.add(label(s.name, hy + rh * 2.1 + 0.3))
     g.position.set(s.x, 0, s.z)
     g.rotation.y = s.yaw
     scene.add(g)
@@ -163,8 +183,16 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
     playServe()
     on = false; opts.onUi(null)
     toast = null
-    opts.onUi({ part: 1, pct: 100, ready: true, msg: '⛄ 눈사람 완성! +5 코인' })
-    setTimeout(() => { if (!on) opts.onUi(null) }, 2600)
+    opts.onUi({ part: 1, pct: 100, ready: true, msg: '⛄ 눈사람 완성! +5 코인', naming: true })
+  }
+  const nameLast = (name: string) => {
+    const n = name.trim().slice(0, NAME_MAX)
+    const i = saved.length - 1
+    if (n && i >= 0 && built.length) {
+      saved[i].name = n; saveSnowmen(saved)
+      built[built.length - 1].g.add(label(n, stackY(saved[i].r)[1] + saved[i].r[1] * 2.1 + 0.3))
+    }
+    if (!on) opts.onUi(null)
   }
   const place = () => {
     if (!on || !ball || anim) return
@@ -232,7 +260,7 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
   })
 
   return {
-    start, place, cancel, active: () => on, ballAt: () => (on && ball ? { ...rolling } : null),
+    start, place, cancel, nameLast, active: () => on, ballAt: () => (on && ball ? { ...rolling } : null),
     dispose: () => { cancel(); scene.remove(marker); for (const o of built) scene.remove(o.g) },
   }
 }

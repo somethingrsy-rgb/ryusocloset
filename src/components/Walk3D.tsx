@@ -6,7 +6,7 @@ import { WeaponShop } from './WeaponShop'
 import { attachXmasTree, type XmasTree3d } from './xmasTree3d'
 import { XmasTreeEditor } from './XmasTreeEditor'
 import { loadTree, saveTree, treeGot, type TreeState } from '../lib/xmasTree'
-import { attachSnowman, PARTS, type SnowUi, type Snowman } from './snowman3d'
+import { attachSnowman, NAME_MAX, PARTS, type SnowUi, type Snowman } from './snowman3d'
 import { MONSTERS, loadDex, nextStageIn, stageOf } from '../lib/monsters'
 import { HUD_BUSY } from './MultiplayerBar'
 import { getMp, subscribeMp } from '../lib/mp/session'
@@ -101,6 +101,7 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
   const wand = useSyncExternalStore(subscribeWeapons, () => getWeapon(outfit.wand))
   const [pickWand, setPickWand] = useState(false)
   const [snowUi, setSnowUi] = useState<SnowUi | null>(null)
+  const [snowName, setSnowName] = useState('')
   const snowRef = useRef<Snowman | null>(null)
   const xtRef = useRef<XmasTree3d | null>(null)
   const [tree, setTree] = useState<TreeState>(loadTree)
@@ -677,6 +678,12 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
             <p className="m-0 truncate text-xs font-black text-[#2b5f8f]">{snowUi.msg ?? `${snowUi.part + 1}/2 ${PARTS[snowUi.part].name} 덩이 · 밀면서 걸어요`}</p>
             {!snowDone && <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#dbe8f4]"><div className="h-full rounded-full bg-[#7fb6ee] transition-[width]" style={{ width: `${snowUi.pct}%` }} /></div>}
           </div>
+          {snowUi.naming && (
+            <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); playTap(); snowRef.current?.nameLast(snowName); setSnowName('') }}>
+              <input aria-label="눈사람 이름" value={snowName} maxLength={NAME_MAX} placeholder="이름 짓기" onChange={(e) => setSnowName(e.target.value)} className="w-24 rounded-full border border-[#b9d3ea] px-3 py-1.5 text-sm font-bold text-[#2b5f8f]" />
+              <button type="submit" className="min-h-10 rounded-full bg-[#4a9be0] px-3 text-sm font-black text-white">{snowName.trim() ? '저장' : '건너뛰기'}</button>
+            </form>
+          )}
           {!snowDone && <button onClick={() => { playTap(); snowRef.current?.place() }} className={`min-h-10 rounded-full px-3 text-sm font-black text-white ${snowUi.ready ? 'bg-[#4a9be0]' : 'bg-[#9bb6d0]'}`}>✋ 놓기</button>}
         </div>
       )}
