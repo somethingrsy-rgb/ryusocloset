@@ -3,13 +3,13 @@ import { SPARKLE_IMG } from './Sparkle'
 import { attachMultiplayer } from './remotePlayers3d'
 import { WANDS, WEAPON_BY_ID, WEAPON_SCALE, getWeapon, subscribeWeapons } from '../lib/weapons'
 import { WeaponShop } from './WeaponShop'
-import { attachXmasTree, type XmasTree3d } from './xmasTree3d'
+import { attachRemoteTrees, attachXmasTree, type XmasTree3d } from './xmasTree3d'
 import { XmasTreeEditor } from './XmasTreeEditor'
-import { loadTree, saveTree, treeGot, type TreeState } from '../lib/xmasTree'
+import { encodeTree, loadTree, saveTree, treeGot, type TreeState } from '../lib/xmasTree'
 import { attachSnowman, NAME_MAX, PARTS, type SnowUi, type Snowman } from './snowman3d'
 import { MONSTERS, loadDex, nextStageIn, stageOf } from '../lib/monsters'
 import { HUD_BUSY } from './MultiplayerBar'
-import { getMp, subscribeMp } from '../lib/mp/session'
+import { getMp, setMyTree, subscribeMp } from '../lib/mp/session'
 import { attachBoss, type BossHunt, type BossUi } from './bossHunt3d'
 import { EXTRA_ANIMALS, animal3dAspect, animal3dUrl, walkingAway } from '../lib/animals3d'
 import * as THREE from 'three'
@@ -488,6 +488,7 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
     // 🎄 나만의 크리스마스 트리(한 그루)
     xtRef.current = WINTER ? attachXmasTree(w) : null
     xtRef.current?.set(treeNow.current)
+    const detachTrees = WINTER ? attachRemoteTrees(w) : () => {}
     w.onFrame(() => {
       if (!treeMoveRef.current) return
       const s = aheadSpot(w)
@@ -643,7 +644,7 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
         }
       }
     })
-    return () => { lastWalk = { x: w.me.x, z: w.me.z, yaw: w.getYaw() }; snowRef.current?.dispose(); snowRef.current = null; xtRef.current?.dispose(); xtRef.current = null; detachMp(); w.dispose(); world.current = null }
+    return () => { lastWalk = { x: w.me.x, z: w.me.z, yaw: w.getYaw() }; snowRef.current?.dispose(); snowRef.current = null; xtRef.current?.dispose(); xtRef.current = null; detachTrees(); detachMp(); w.dispose(); world.current = null }
   }, [])
 
   // 옷이 바뀌면 아바타 그림을 다시 그려 판에 붙인다
@@ -653,6 +654,8 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
     return () => { alive = false }
   }, [outfit, tweaks])
 
+  // 친구들에게도 보이게(같이 놀기 중일 때): 꾸미는 중·옮기는 중에는 끝난 뒤에 보낸다
+  useEffect(() => { if (!treeEdit && !treeMove) setMyTree(encodeTree(tree)) }, [tree, treeEdit, treeMove])
   useEffect(() => { saveTree(tree); if (!treeEdit) xtRef.current?.set(tree) }, [tree, treeEdit])
   /** 내 앞(걷는 쪽)에 트리를 세울 자리 */
   const treeSpot = () => (world.current ? aheadSpot(world.current) : { x: 0, z: 0 })

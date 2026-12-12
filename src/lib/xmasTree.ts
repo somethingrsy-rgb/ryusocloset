@@ -50,3 +50,29 @@ export const saveTree = (t: TreeState) => write(STATE_KEY, t)
 export const TREE_ASPECT = 0.857
 /** (x, y)는 나무 상자 안의 0~1 자리. 나무 모양 안쪽일 때만 걸 수 있다 */
 export const inTree = (x: number, y: number) => y > 0.03 && y < 0.98 && Math.abs(x - 0.5) <= 0.5 * Math.min(1, y * 1.08 + 0.06)
+
+/** 친구들에게 보여 주려고 트리를 짧은 글 한 줄로 바꾼다: 심어 있을 때만. v1|x|z|전구|이름|k:x:y:s,… (x·y 는 0~1000, s 는 ×100) */
+export const TREE_WIRE_MAX = 1400
+export function encodeTree(t: TreeState): string | null {
+  if (!t.planted) return null
+  const r = (n: number, m: number) => Math.round(n * m)
+  const name = t.name.replace(/[|,:]/g, ' ').trim().slice(0, NAME_MAX)
+  return `v1|${r(t.x, 10)}|${r(t.z, 10)}|${t.lights ? 1 : 0}|${name}|${t.items.slice(0, ORN_MAX).map((o) => `${o.k}:${r(o.x, 1000)}:${r(o.y, 1000)}:${r(o.s, 100)}`).join(',')}`
+}
+/** 받은 글을 트리로(이상하면 null) */
+export function decodeTree(v: unknown): TreeState | null {
+  if (typeof v !== 'string' || v.length > TREE_WIRE_MAX) return null
+  const a = v.split('|')
+  if (a.length !== 6 || a[0] !== 'v1') return null
+  const x = Number(a[1]) / 10, z = Number(a[2]) / 10
+  if (!Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > 200 || Math.abs(z) > 200) return null
+  const items: TreeOrn[] = []
+  for (const e of a[5] ? a[5].split(',').slice(0, ORN_MAX) : []) {
+    const [k, ox, oy, os] = e.split(':')
+    if (!(ORN_IDS as readonly string[]).includes(k)) continue
+    const nx = Number(ox) / 1000, ny = Number(oy) / 1000, ns = Number(os) / 100
+    if (![nx, ny, ns].every(Number.isFinite)) continue
+    items.push({ k, x: Math.max(0, Math.min(1, nx)), y: Math.max(0, Math.min(1, ny)), s: Math.max(S_MIN, Math.min(S_MAX, ns)) })
+  }
+  return { planted: true, x, z, lights: a[3] === '1', items, name: a[4].slice(0, NAME_MAX) }
+}
