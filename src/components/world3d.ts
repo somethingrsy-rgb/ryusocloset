@@ -112,7 +112,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   Object.assign(dom.style, { display: 'block', touchAction: 'none', width: '100%', height: '100%' })
 
   const scene = new THREE.Scene()
-  if (!opts.bare) { scene.background = new THREE.Color(WINTER ? 0xdbe8f4 : (opts.sky ?? 0xbfe6ff)); scene.fog = new THREE.Fog(WINTER ? 0xe6eef7 : 0xd9f0ff, 35, 95) }
+  if (!opts.bare) { scene.background = new THREE.Color(WINTER ? 0xafaefd : (opts.sky ?? 0xbfe6ff)); scene.fog = new THREE.Fog(WINTER ? 0xe0e5fc : 0xd9f0ff, 35, 95) }
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300)
   scene.add(new THREE.HemisphereLight(WINTER ? 0xf2f7ff : 0xffffff, WINTER ? 0xa9bdd6 : 0x88bb66, 1.6))
   const sun = new THREE.DirectionalLight(0xfff3d6, 1.6)
@@ -147,11 +147,22 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   }
   }
 
+  // 겨울 배경 그림: 눈 덮인 산·성·보랏빛 하늘이 사방을 빙 둘러싼다(그림을 좌우로 뒤집어 이어 붙여 끊기지 않게, 카메라를 따라다닌다)
+  let backdrop: THREE.Mesh | null = null
+  if (WINTER && !opts.bare) {
+    const R = 120, tex = new THREE.TextureLoader().load(assetUrl('cafe/3d/winter_bg.webp'))
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.MirroredRepeatWrapping; tex.repeat.set(2, 1); keep(tex)
+    const Hh = (2 * Math.PI * R) / 6, below = Hh * 0.4
+    backdrop = new THREE.Mesh(keep(new THREE.CylinderGeometry(R, R, Hh, 64, 1, true)), keep(new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })))
+    backdrop.position.y = Hh / 2 - below
+    backdrop.renderOrder = -1
+    scene.add(backdrop)
+  }
   // 구름
   const cloudGeo = keep(new THREE.SphereGeometry(1, 12, 10))
   const cloudMat = keep(new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35 }))
   const clouds: THREE.Group[] = []
-  for (let i = 0; i < (opts.bare ? 0 : 12); i++) {
+  for (let i = 0; i < (opts.bare || WINTER ? 0 : 12); i++) {
     const c = new THREE.Group()
     for (let k = 0; k < 4; k++) {
       const b = new THREE.Mesh(cloudGeo, cloudMat)
@@ -186,7 +197,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   let dirtTex: THREE.Texture | null = null
   const addPath = (x0: number, z0: number, x1: number, z1: number, width: number) => {
     const len = Math.hypot(x1 - x0, z1 - z0)
-    if (!dirtTex) { dirtTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path.webp' : 'cafe/3d/dirt.webp')); dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping; dirtTex.repeat.set(1, len / width) }
+    if (!dirtTex) { dirtTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path2.webp' : 'cafe/3d/dirt.webp')); dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping; dirtTex.repeat.set(1, len / width) }
     const path = new THREE.Mesh(keep(new THREE.PlaneGeometry(width, len)), keep(new THREE.MeshLambertMaterial({ map: dirtTex })))
     path.rotation.order = 'YXZ'
     path.rotation.set(-Math.PI / 2, Math.atan2(x1 - x0, z1 - z0), 0)
@@ -197,7 +208,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   let curveTex: THREE.Texture | null = null
   /** 길 끝 꾸미기: 둥근 끝(흙 원판) + 양옆 꽃 덤불(길이 갑자기 끝나 보이지 않게) */
   const capEnd = (x: number, z: number, ux: number, uz: number, width: number, bushes: boolean) => {
-    if (!curveTex) { curveTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path.webp' : 'cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
+    if (!curveTex) { curveTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path2.webp' : 'cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
     const cap = new THREE.Mesh(keep(new THREE.CircleGeometry(width / 2, 24)), keep(new THREE.MeshLambertMaterial({ map: curveTex })))
     cap.rotation.x = -Math.PI / 2
     cap.position.set(x, 0.011, z)
@@ -228,7 +239,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
     geo.setIndex(idx)
     geo.computeVertexNormals()
-    if (!curveTex) { curveTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path.webp' : 'cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
+    if (!curveTex) { curveTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path2.webp' : 'cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
     const path = new THREE.Mesh(geo, keep(new THREE.MeshLambertMaterial({ map: curveTex, side: THREE.DoubleSide })))
     path.receiveShadow = true
     scene.add(path)
@@ -447,6 +458,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
     for (const c of clouds) { c.position.x += dt * 0.6; if (c.position.x > 90) c.position.x = -90 }
     marker.scale.setScalar(1 + Math.sin(now / 200) * 0.08)
     for (const fn of frameFns) fn(dt, now)
+    if (backdrop) backdrop.position.set(camera.position.x, backdrop.position.y, camera.position.z)
     renderer.render(scene, camera)
     frame = requestAnimationFrame(tick)
   }
