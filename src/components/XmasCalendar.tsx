@@ -61,7 +61,7 @@ export function XmasCalendar({ onClose }: { onClose: () => void }) {
             </button>
           )
         })}
-        {!today && <p className="absolute inset-x-6 top-[22%] m-0 rounded-2xl bg-white/90 p-3 text-center text-sm font-black text-[#b3101c]">크리스마스 캘린더는 12월 14일부터 24일까지 열려요 🎄</p>}
+        {!today && <p className="absolute inset-x-6 top-[22%] m-0 rounded-2xl bg-white/90 p-3 text-center text-sm font-black text-[#b3101c]">크리스마스 캘린더는 12월 12일부터 24일까지 열려요 🎄</p>}
         {today > 0 && stage === 'idle' && !got && <p className="absolute inset-x-8 -bottom-1 m-0 rounded-full bg-white/95 py-1.5 text-center text-xs font-black text-[#b3101c] shadow">{isOpened(today) ? '오늘 선물은 받았어요! 내일 또 와요 🎁' : '반짝이는 오늘 칸을 눌러 보세요 🎁'}</p>}
         {stage !== 'idle' && (
           <div className="absolute inset-0 grid place-items-center rounded-2xl bg-black/55" onClick={() => { if (stage === 'pop') { setStage('idle'); setGot(null) } }}>

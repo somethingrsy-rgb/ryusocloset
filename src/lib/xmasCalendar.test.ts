@@ -11,15 +11,16 @@ beforeEach(() => { vi.resetModules(); stubStorage() })
 afterEach(() => vi.unstubAllGlobals())
 
 describe('크리스마스 캘린더', () => {
-  it('12월 14~24일에만 열리고 그 밖에는 0', async () => {
+  it('12월 12~24일에만 열리고 그 밖에는 0', async () => {
     const { x } = await load()
-    expect(x.xmasToday(at(13))).toBe(0)
+    expect(x.xmasToday(at(11))).toBe(0)
+    expect(x.xmasToday(at(12))).toBe(12)
     expect(x.xmasToday(at(14))).toBe(14)
     expect(x.xmasToday(at(24))).toBe(24)
     expect(x.xmasToday(at(25))).toBe(0)
     expect(x.xmasToday(new Date(2026, 10, 20))).toBe(0)
   })
-  it('14일부터 24일까지 모든 칸에 선물이 있다', async () => {
+  it('12일부터 24일까지 모든 칸에 선물이 있다', async () => {
     const { x } = await load()
     for (let d = x.XMAS_FIRST; d <= x.XMAS_LAST; d++) expect(x.XMAS_GIFTS[d]).toBeTruthy()
   })
@@ -34,7 +35,7 @@ describe('크리스마스 캘린더', () => {
   })
   it('지나간 날 칸은 나중에 열 수 없다', async () => {
     const { x } = await load()
-    expect(x.openToday(at(13))).toBeNull()
+    expect(x.openToday(at(11))).toBeNull()
     x.openToday(at(15))
     expect(x.isOpened(14, at(15))).toBe(false)
   })
