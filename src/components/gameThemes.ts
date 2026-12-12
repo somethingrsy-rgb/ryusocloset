@@ -37,4 +37,4 @@ export const FOE_SET = [0, 1, 2, 0, 0, 2]
 
 /** 눈 마을 단계(레이스 장소 3번째)에서는 크리스마을 난쟁이 7명이 괴물이다(대왕 몬스터는 빨강이) */
 export const SNOW_LEVEL = 2
-export const SNOW_FOES: { walk: string; trapped: string; mad: string; h: number }[] = ['red', 'green', 'pink', 'blue', 'purple', 'yellow', 'orange'].map((n) => ({ walk: `starchase/dwarf2_${n}.webp`, trapped: `starchase/dwarf2_${n}.webp`, mad: `starchase/dwarf2_${n}.webp`, h: 1.7 })) // 난쟁이는 내 아바타(키 1.95)보다 조금 작게(다른 괴물은 1.5)
+export const SNOW_FOES: { walk: string; trapped: string; mad: string; h: number }[] = MON_POOL.map((id) => ({ walk: `travel/monster/${id}_angry.webp`, trapped: `travel/monster/${id}_happy.webp`, mad: `travel/monster/${id}_angry.webp`, h: 1.7 })) // 눈 단계: 겨울 난쟁이(내 아바타보다 조금 작게)
