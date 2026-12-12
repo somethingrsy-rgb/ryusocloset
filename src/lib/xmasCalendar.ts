@@ -3,9 +3,10 @@
  * 선물로 받는 칼·산타 옷은 상점에서 못 산다. 어느 칸을 열었는지는 이 기기에 저장한다.
  */
 import { actFarm } from './farm'
-import { findItem } from './game'
-import { addOwned, setWeapon } from './weapons'
-import { addTreePart, type TreePart } from './xmasTree'
+import { findItem, unfindItem } from './game'
+import { getFarm } from './farm'
+import { addOwned, getOwned, removeOwned, setWeapon } from './weapons'
+import { addTreePart, emptyTree, removeTreePart, saveTree, treeGot, type TreePart } from './xmasTree'
 
 export const XMAS_FIRST = 12
 export const XMAS_LAST = 24
@@ -53,15 +54,58 @@ export const isOpened = (day: number, now = new Date()) => { migrate(now); retur
 /** 오늘 칸을 아직 안 열었으면 오늘 날짜, 아니면 0 */
 export const pendingDay = (now = new Date()) => { const d = xmasToday(now); return d && !isOpened(d, now) ? d : 0 }
 
+/** 선물을 준다. 되돌릴 수 있게 "새로 받은 것"을 돌려준다(코인은 준 만큼) */
+function grant(gift: XmasGift): DevLog | null {
+  const log: DevLog = {}
+  if (gift.kind === 'coin') { if (actFarm({ type: 'earn', amount: gift.amount }) !== 'saved') return null; log.coin = gift.amount }
+  else if (gift.kind === 'tree') { if (!treeGot()[gift.part]) log.part = gift.part; addTreePart(gift.part) }
+  else if (gift.kind === 'item' || gift.kind === 'room') { if (findItem(gift.id)) log.found = gift.id }
+  else { if (!getOwned().has(gift.id)) log.weapon = gift.id; addOwned(gift.id); setWeapon(gift.id) }
+  return log
+}
+
 /** 오늘 칸을 연다: 선물을 주고 선물을 돌려준다(오늘 칸이 아니거나 이미 열었으면 null) */
 export function openToday(now = new Date()): { day: number; gift: XmasGift } | null {
   const day = pendingDay(now)
   const gift = XMAS_GIFTS[day]
   if (!day || !gift) return null
-  if (gift.kind === 'coin') { if (actFarm({ type: 'earn', amount: gift.amount }) !== 'saved') return null }
-  else if (gift.kind === 'tree') addTreePart(gift.part)
-  else if (gift.kind === 'item' || gift.kind === 'room') findItem(gift.id)
-  else { addOwned(gift.id); setWeapon(gift.id) }
+  if (!grant(gift)) return null
   try { localStorage.setItem(KEY, JSON.stringify([...load(), stamp(day, now)])) } catch { /* 이번만 */ }
   return { day, gift }
+}
+
+// ───── 개발자 모드: 12~24일 칸을 날짜와 상관없이 열어 보고, 끄면 그때 받은 선물을 되돌린다 ─────
+export interface DevLog { coin?: number; found?: string; weapon?: string; part?: TreePart }
+const DEV_KEY = 'ryuso.xmas.dev', DEV_LOG_KEY = 'ryuso.xmas.dev.log'
+const devLog = (): Record<string, DevLog> => { try { const v = JSON.parse(localStorage.getItem(DEV_LOG_KEY) ?? '{}'); return v && typeof v === 'object' ? v : {} } catch { return {} } }
+export const devOn = () => { try { return localStorage.getItem(DEV_KEY) === '1' } catch { return false } }
+export const setDevOn = (on: boolean) => { try { if (on) localStorage.setItem(DEV_KEY, '1'); else localStorage.removeItem(DEV_KEY) } catch { /* 이번만 */ } }
+/** 개발자 모드에서 칸을 연다(이미 연 칸은 null) */
+export function openDay(day: number, now = new Date()): { day: number; gift: XmasGift } | null {
+  const gift = XMAS_GIFTS[day]
+  if (!devOn() || !gift || isOpened(day, now)) return null
+  const log = grant(gift)
+  if (!log) return null
+  try {
+    localStorage.setItem(KEY, JSON.stringify([...load(), stamp(day, now)]))
+    localStorage.setItem(DEV_LOG_KEY, JSON.stringify({ ...devLog(), [stamp(day, now)]: log }))
+  } catch { /* 이번만 */ }
+  return { day, gift }
+}
+/** 개발자 모드로 받은 선물을 모두 되돌리고 모드를 끈다. 되돌린 칸 수를 돌려준다 */
+export function devUndo(): number {
+  const logs = devLog(); const keys = Object.keys(logs)
+  for (const k of keys) {
+    const l = logs[k]
+    if (l.coin) actFarm({ type: 'spend', amount: Math.min(l.coin, getFarm().coins) })
+    if (l.found) unfindItem(l.found)
+    if (l.weapon) removeOwned(l.weapon)
+    if (l.part) { removeTreePart(l.part); if (l.part === 'tree') saveTree(emptyTree()) }
+  }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(load().filter((x) => !keys.includes(x))))
+    localStorage.removeItem(DEV_LOG_KEY)
+  } catch { /* 이번만 */ }
+  setDevOn(false)
+  return keys.length
 }

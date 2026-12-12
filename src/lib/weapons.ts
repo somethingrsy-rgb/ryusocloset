@@ -37,6 +37,14 @@ export function addOwned(id: string) {
   ownedCache = null
   tell()
 }
+/** (개발자 모드용) 가진 칼을 되돌린다 */
+export function removeOwned(id: string) {
+  const next = loadOwned().filter((x) => x !== id)
+  try { localStorage.setItem(OWN_KEY, JSON.stringify(next)) } catch { /* 이번만 */ }
+  ownedCache = null
+  if (chosen === id) { chosen = null; try { localStorage.removeItem(WAND_KEY) } catch { /* 없음 */ } }
+  tell()
+}
 let ownedCache: Set<string> | null = null
 /** 가진 것(무료 + 산 것) */
 export const getOwned = () => (ownedCache ??= ownedOf(loadOwned()))

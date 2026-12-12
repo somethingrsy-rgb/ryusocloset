@@ -97,4 +97,24 @@ describe('크리스마스 캘린더', () => {
     x.openToday(at(12)); x.openToday(at(13)); x.openToday(at(14))
     expect(t.treeGot()).toEqual({ tree: true, lights: true, orn: true })
   })
+  it('개발자 모드: 날짜와 상관없이 전부 열 수 있고, 끄면 받은 선물이 원래대로 돌아간다', async () => {
+    const { x, game, w, farm } = await load()
+    const t = await import('./xmasTree')
+    expect(x.openDay(24, at(1))).toBeNull() // 꺼져 있으면 못 연다
+    x.setDevOn(true)
+    const coins0 = farm.getFarm().coins
+    for (let d = x.XMAS_FIRST; d <= x.XMAS_LAST; d++) expect(x.openDay(d, at(1))?.day).toBe(d)
+    expect(x.openDay(12, at(1))).toBeNull() // 한 번 연 칸은 또 못 연다
+    expect(t.treeGot()).toEqual({ tree: true, lights: true, orn: true })
+    expect(game.isFound('shoes_santa_boots')).toBe(true)
+    expect(w.getOwned().has('sword_xmas_ginger')).toBe(true)
+    expect(farm.getFarm().coins).toBe(coins0 + 150)
+    expect(x.devUndo()).toBe(13)
+    expect(x.devOn()).toBe(false)
+    expect(t.treeGot()).toEqual({ tree: false, lights: false, orn: false })
+    expect(game.isFound('shoes_santa_boots')).toBe(false)
+    expect(w.getOwned().has('sword_xmas_ginger')).toBe(false)
+    expect(farm.getFarm().coins).toBe(coins0)
+    expect(x.isOpened(12, at(1))).toBe(false)
+  })
 })

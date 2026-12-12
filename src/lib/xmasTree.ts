@@ -34,6 +34,8 @@ export const treeGot = (): Record<TreePart, boolean> => {
 }
 export const addTreePart = (p: TreePart) => { const a = (read<string[]>(GOT_KEY) ?? []).filter((x) => typeof x === 'string'); if (!a.includes(p)) write(GOT_KEY, [...a, p]) }
 
+export const removeTreePart = (p: TreePart) => { write(GOT_KEY, (read<string[]>(GOT_KEY) ?? []).filter((x) => x !== p)) }
+
 export const emptyTree = (): TreeState => ({ planted: false, x: 0, z: 0, lights: false, items: [], name: '' })
 const num = (n: unknown, d: number) => (typeof n === 'number' && Number.isFinite(n) ? n : d)
 export const loadTree = (): TreeState => {

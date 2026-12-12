@@ -560,6 +560,7 @@ export default function App() {
           savedCount={saved.length}
           onSound={() => setSound((v) => !v)}
           onLang={() => setLang((l) => (l === 'ko' ? 'en' : 'ko'))}
+          onXmasDev={() => setXmas(true)}
           onClose={() => setModal(null)}
           onToast={showToast}
         />
