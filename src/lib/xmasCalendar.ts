@@ -11,6 +11,7 @@ export const XMAS_LAST = 24
 export type XmasGift =
   | { kind: 'coin'; amount: number; name: string }
   | { kind: 'item'; id: string; name: string; icon: string }
+  | { kind: 'room'; id: string; name: string; icon: string }
   | { kind: 'weapon'; id: string; name: string; icon: string }
 
 /** 날짜별 선물(12일 ~ 24일) */
@@ -25,7 +26,7 @@ export const XMAS_GIFTS: Record<number, XmasGift> = {
   19: { kind: 'item', id: 'accessory_santa_beard', name: '산타 수염', icon: 'assets/thumbs/accessory_santa_beard.webp' },
   20: { kind: 'item', id: 'outer_santa_coat', name: '산타 코트', icon: 'assets/thumbs/outer_santa_coat.webp' },
   21: { kind: 'weapon', id: 'sword_xmas_ice', name: '얼음 별 칼', icon: 'travel/sword/xmas_ice_up.webp' },
-  22: { kind: 'coin', amount: 50, name: '코인 50개' },
+  22: { kind: 'room', id: 'furniture_snow_globe', name: '크리스마스 스노우볼', icon: 'assets/room/thumbs/gift_snow_globe.webp' },
   23: { kind: 'coin', amount: 100, name: '코인 100개' },
   24: { kind: 'weapon', id: 'sword_xmas_ginger', name: '진저브레드 대검', icon: 'travel/sword/xmas_ginger_up.webp' },
 }
@@ -46,7 +47,7 @@ export function openToday(now = new Date()): { day: number; gift: XmasGift } | n
   const gift = XMAS_GIFTS[day]
   if (!day || !gift) return null
   if (gift.kind === 'coin') { if (actFarm({ type: 'earn', amount: gift.amount }) !== 'saved') return null }
-  else if (gift.kind === 'item') findItem(gift.id)
+  else if (gift.kind === 'item' || gift.kind === 'room') findItem(gift.id)
   else { addOwned(gift.id); setWeapon(gift.id) }
   try { localStorage.setItem(KEY, JSON.stringify([...load(), stamp(day, now)])) } catch { /* 이번만 */ }
   return { day, gift }
