@@ -15,7 +15,7 @@ const tileBox = (day: number) => {
 }
 const giftText = (g: XmasGift) => {
   if (g.kind === 'coin') return '코인으로 맛있는 걸 사 봐요!'
-  if (g.kind === 'tree') return g.part === 'tree' ? '산책에서 🎄 버튼으로 나만의 트리를 심어요(한 그루)' : g.part === 'lights' ? '트리 꾸미기에서 전구를 켜요' : '구슬 15종을 한꺼번에! 하나를 여러 번 달 수 있어요'
+  if (g.kind === 'tree') return g.part === 'tree' ? '산책에서 🎄 버튼으로 나만의 트리를 심어요(한 그루)' : g.part === 'lights' ? '트리 꾸미기에서 전구를 켜요' : '구슬 39종을 한꺼번에! 하나를 여러 번 달 수 있어요'
   if (g.kind === 'room') return '내 방 꾸미기에서 놓을 수 있어요 · 상점에서는 못 사요'
   if (g.kind === 'item') return '옷장에서 입어 볼 수 있어요 · 상점에서는 못 사요'
   const w = WEAPON_BY_ID[g.id]
