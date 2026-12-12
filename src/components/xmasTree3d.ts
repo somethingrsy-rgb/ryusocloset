@@ -23,7 +23,7 @@ export async function drawTree(t: TreeState, canvas = document.createElement('ca
   return canvas
 }
 
-export interface XmasTree3d { set: (t: TreeState) => void; dispose: () => void }
+export interface XmasTree3d { set: (t: TreeState) => void; /** 옮기는 중: 이미 서 있는 트리를 (x, z)로 옮긴다 */ moveTo: (x: number, z: number) => void; dispose: () => void }
 const TREE_H = 3.6
 
 /** 산책 숲에 서 있는 나만의 트리(한 그루). 상태가 바뀔 때마다 set 으로 다시 그린다 */
@@ -59,5 +59,6 @@ export function attachXmasTree(w: World): XmasTree3d {
     }).catch(() => { /* 그림을 못 불러오면 이번엔 못 세운다 */ })
   }
   w.onFrame(() => { if (doll) w.face(doll, 1) })
-  return { set, dispose: () => { version++; clear(); } }
+  const moveTo = (x: number, z: number) => { if (doll) doll.root.position.set(x, 0, z); if (ob) { ob.x = x; ob.z = z } }
+  return { set, moveTo, dispose: () => { version++; clear(); } }
 }

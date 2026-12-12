@@ -79,7 +79,7 @@ export function XmasTreeEditor({ tree, onChange, onMove, onClose }: { tree: Tree
       <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-2 overflow-y-auto rounded-2xl bg-white p-3 landscape:mx-0 landscape:max-w-none">
         <div className="flex flex-wrap items-center gap-2">
           <button className={btn} disabled={!got.lights} onClick={() => { playTap(); patch({ lights: !tree.lights }) }}>{tree.lights ? '💡 전구 끄기' : got.lights ? '💡 전구 켜기' : '💡 전구(13일 선물)'}</button>
-          <button className={btn} onClick={() => { playTap(); onMove() }}>📍 여기로 옮기기</button>
+          <button className={btn} onClick={() => { playTap(); onMove() }}>📍 트리 옮기기</button>
         </div>
         <label className="flex items-center gap-2 text-xs font-bold text-[#7d6f93]">트리 이름
           <input aria-label="트리 이름" value={tree.name} maxLength={NAME_MAX} placeholder="이름을 지어 주세요" onChange={(e) => patch({ name: e.target.value.slice(0, NAME_MAX) })} className="min-w-0 flex-1 rounded-xl border border-[#e4d9ef] px-3 py-2 text-sm font-bold text-[#3a2c4d]" />
