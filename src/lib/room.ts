@@ -3,6 +3,7 @@ import campData from '../data/camp-items.json'
 import themeData from '../data/themes.json'
 import { decorForPlace } from './travelDecor'
 import themeItemData from '../data/theme-items.json'
+import giftRoomData from '../data/giftRoomItems.json'
 import { notifyItemsChanged } from './items'
 import { CANVAS_H, CANVAS_W } from './layers'
 import {
@@ -27,6 +28,7 @@ export const ROOM_ITEMS: RoomItemDef[] = [
   ...(roomData as RoomItemDef[]),
   ...(campData as RoomItemDef[]),
   ...(themeItemData as RoomItemDef[]),
+  ...(giftRoomData as RoomItemDef[]),
 ]
 
 /** 내 방의 테마(벽지·바닥 묶음). floorH 는 바닥 이미지 높이(논리 px) */

@@ -48,7 +48,7 @@ export function RoomTray({ scene = 'room', room, onAdd, onAddCustom, onRemoveCus
   const [tab, setTab] = useState<RoomTab>(tabs[0].id)
   /** 아이템 탭에서 보는 묶음: 처음엔 기본(가구·벽 장식·조명) (벽·바닥과는 상관없이 목록만 거른다) */
   const [themeFilter, setThemeFilter] = useState<string | undefined>(initialTheme ?? BASE_CHIP)
-  const inThisTab = ROOM_ITEMS.filter((d) => inTab(d, tab, themeFilter))
+  const inThisTab = ROOM_ITEMS.filter((d) => inTab(d, tab, themeFilter) && !(d.gift && isRoomLocked(d)))
   const items = visible(inThisTab)
   const nHidden = hiddenCount(inThisTab.map((d) => d.id))
   const count = (id: string) => room.items.filter((p) => p.itemId === id).length

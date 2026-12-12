@@ -15,6 +15,7 @@ const tileBox = (day: number) => {
 }
 const giftText = (g: XmasGift) => {
   if (g.kind === 'coin') return '코인으로 맛있는 걸 사 봐요!'
+  if (g.kind === 'room') return '내 방 꾸미기에서 놓을 수 있어요 · 상점에서는 못 사요'
   if (g.kind === 'item') return '옷장에서 입어 볼 수 있어요 · 상점에서는 못 사요'
   const w = WEAPON_BY_ID[g.id]
   return w ? `${w.fx} ${w.skill} · 한 번에 💖 ${w.power}칸 (기존 검보다 세요!) · 상점에서는 못 사요` : ''

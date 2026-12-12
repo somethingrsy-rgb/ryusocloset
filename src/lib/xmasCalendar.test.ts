@@ -62,6 +62,15 @@ describe('크리스마스 캘린더', () => {
     expect(x.openToday(at(18))?.gift).toMatchObject({ kind: 'weapon', id: 'sword_xmas_candy' })
     expect(w.getOwned().has('sword_xmas_candy')).toBe(true)
   })
+  it('스노우볼은 받기 전엔 방 꾸미기에 안 보이고 받으면 보인다', async () => {
+    const { x, game } = await load()
+    const room = await import('./room')
+    const d = room.ROOM_ITEM_BY_ID['furniture_snow_globe']
+    expect(d?.gift).toBe(true)
+    expect(game.isRoomLocked(d)).toBe(true)
+    expect(x.openToday(at(22))?.gift).toMatchObject({ kind: 'room', id: 'furniture_snow_globe' })
+    expect(game.isRoomLocked(d)).toBe(false)
+  })
   it('코인 선물은 코인을 준다', async () => {
     const { x, farm } = await load()
     const before = farm.getFarm().coins

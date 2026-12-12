@@ -1,0 +1,18 @@
+[
+  {
+    "id": "furniture_snow_globe",
+    "group": "furniture",
+    "gift": true,
+    "name": {
+      "ko": "크리스마스 스노우볼",
+      "en": "Christmas Snow Globe"
+    },
+    "image": "assets/room/gift_snow_globe.webp",
+    "thumb": "assets/room/thumbs/gift_snow_globe.webp",
+    "w": 720,
+    "h": 947,
+    "baseWidth": 360,
+    "x": 543,
+    "y": 1230
+  }
+]
