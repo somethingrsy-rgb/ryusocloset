@@ -3,6 +3,7 @@ import { SPARKLE_IMG } from './Sparkle'
 import { attachMultiplayer } from './remotePlayers3d'
 import { WANDS, WEAPON_BY_ID, WEAPON_SCALE, getWeapon, subscribeWeapons } from '../lib/weapons'
 import { WeaponShop } from './WeaponShop'
+import { attachSnowman, PARTS, type SnowUi, type Snowman } from './snowman3d'
 import { MONSTERS, loadDex, nextStageIn, stageOf } from '../lib/monsters'
 import { HUD_BUSY } from './MultiplayerBar'
 import { getMp, subscribeMp } from '../lib/mp/session'
@@ -96,6 +97,8 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
   // 고른 마법봉·검: 산책·농장·카페가 같이 쓴다(lib/weapons). 처음엔 옷장에서 든 마법봉
   const wand = useSyncExternalStore(subscribeWeapons, () => getWeapon(outfit.wand))
   const [pickWand, setPickWand] = useState(false)
+  const [snowUi, setSnowUi] = useState<SnowUi | null>(null)
+  const snowRef = useRef<Snowman | null>(null)
   const zapRef = useRef<() => void>(() => {})
   const fleeRef = useRef<() => void>(() => {})
   const wandRef = useRef(wand)
@@ -461,6 +464,8 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
     }
 
     let helpBk: number | null = null, helpers: typeof friends = []
+    // ⛄ 눈사람 만들기(겨울 배경일 때)
+    snowRef.current = WINTER ? attachSnowman(w, { bounds: WORLD, onUi: setSnowUi }) : null
     w.onFrame((dt, now) => {
       for (const st of stops) { st.sp.update(w.camera); w.face(st.sign, 1) }
       const nearStop = stops.find((st) => Math.hypot(w.me.x - st.x, w.me.z - st.z) < 6)?.to ?? null
@@ -610,7 +615,7 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
         }
       }
     })
-    return () => { lastWalk = { x: w.me.x, z: w.me.z, yaw: w.getYaw() }; detachMp(); w.dispose(); world.current = null }
+    return () => { lastWalk = { x: w.me.x, z: w.me.z, yaw: w.getYaw() }; snowRef.current?.dispose(); snowRef.current = null; detachMp(); w.dispose(); world.current = null }
   }, [])
 
   // 옷이 바뀌면 아바타 그림을 다시 그려 판에 붙인다
@@ -625,6 +630,7 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
     setTalk(null)
     talking.current = null
   }
+  const snowDone = !!snowUi?.msg?.startsWith('⛄ 눈사람 완성'), snowBusy = !!snowUi && !snowDone
   const gotItem = got ? travelItem(got) : undefined
   const a = talk ? CALL_ANIMALS[talk.animal] : null
 
@@ -636,10 +642,22 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
           <span className="rounded-full bg-white/90 px-3 py-1.5 text-sm font-black text-[#3d6b2f] shadow">🌳 3D 산책</span>
         </div>
         <div className="pointer-events-auto flex gap-1.5">
+          {WINTER && <button aria-label="눈사람 만들기" onClick={() => { if (snowBusy) snowRef.current?.cancel(); else snowRef.current?.start() }} className={`h-10 rounded-full px-3 text-sm font-black text-[#2b5f8f] shadow ${snowBusy ? 'bg-[#cfe8ff]' : 'bg-white/95'}`}>⛄</button>}
           <button aria-label="대왕 몬스터 도감" onClick={() => { playTap(); setShowDex(true) }} className="h-10 rounded-full bg-white/95 px-3 text-sm font-black text-[#7a3d8f] shadow">📖 {dex.length}/{MONSTERS.length}</button>
           <button aria-label="닫기" onClick={onExit} className="h-10 w-10 rounded-full bg-white/95 text-lg font-bold shadow">✕</button>
         </div>
       </div>
+      {/* ⛄ 눈사람 만들기: 눈덩이를 밀면서 걸으면 커지고, 다 컸으면 놓기 */}
+      {snowUi && (
+        <div className="pointer-events-auto absolute inset-x-3 bottom-12 z-20 mx-auto flex max-w-sm items-center gap-2 rounded-2xl bg-white/95 p-2 shadow-lg">
+          <span className="text-2xl">⛄</span>
+          <div className="min-w-0 flex-1">
+            <p className="m-0 truncate text-xs font-black text-[#2b5f8f]">{snowUi.msg ?? `${snowUi.part + 1}/3 ${PARTS[snowUi.part].name} 덩이 · 밀면서 걸어요`}</p>
+            {!snowDone && <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#dbe8f4]"><div className="h-full rounded-full bg-[#7fb6ee] transition-[width]" style={{ width: `${snowUi.pct}%` }} /></div>}
+          </div>
+          {!snowDone && <button onClick={() => { playTap(); snowRef.current?.place() }} className={`min-h-10 rounded-full px-3 text-sm font-black text-white ${snowUi.ready ? 'bg-[#4a9be0]' : 'bg-[#9bb6d0]'}`}>✋ 놓기</button>}
+        </div>
+      )}
       {/* 몬스터 마법 풀기 */}
       {battle && (() => {
         const m = MONSTERS[battle.t], wi = WEAPON_BY_ID[wand]
