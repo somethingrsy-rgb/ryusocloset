@@ -16,17 +16,17 @@ export type XmasGift =
 
 /** 날짜별 선물(12일 ~ 24일) */
 export const XMAS_GIFTS: Record<number, XmasGift> = {
-  12: { kind: 'coin', amount: 30, name: '코인 30개' },
-  13: { kind: 'coin', amount: 50, name: '코인 50개' },
-  14: { kind: 'item', id: 'shoes_santa_boots', name: '산타 부츠', icon: 'assets/thumbs/shoes_santa_boots.webp' },
+  12: { kind: 'item', id: 'shoes_santa_boots', name: '산타 부츠', icon: 'assets/thumbs/shoes_santa_boots.webp' },
+  13: { kind: 'item', id: 'bottom_santa_trousers', name: '산타 바지', icon: 'assets/thumbs/bottom_santa_trousers.webp' },
+  14: { kind: 'item', id: 'accessory_santa_beard', name: '산타 수염', icon: 'assets/thumbs/accessory_santa_beard.webp' },
   15: { kind: 'coin', amount: 30, name: '코인 30개' },
-  16: { kind: 'item', id: 'bottom_santa_trousers', name: '산타 바지', icon: 'assets/thumbs/bottom_santa_trousers.webp' },
+  16: { kind: 'item', id: 'outer_santa_coat', name: '산타 코트', icon: 'assets/thumbs/outer_santa_coat.webp' },
   17: { kind: 'coin', amount: 50, name: '코인 50개' },
   18: { kind: 'weapon', id: 'sword_xmas_candy', name: '사탕 지팡이 칼', icon: 'travel/sword/xmas_candy_up.webp' },
-  19: { kind: 'item', id: 'accessory_santa_beard', name: '산타 수염', icon: 'assets/thumbs/accessory_santa_beard.webp' },
-  20: { kind: 'item', id: 'outer_santa_coat', name: '산타 코트', icon: 'assets/thumbs/outer_santa_coat.webp' },
+  19: { kind: 'coin', amount: 30, name: '코인 30개' },
+  20: { kind: 'room', id: 'furniture_snow_globe', name: '크리스마스 스노우볼', icon: 'assets/room/thumbs/gift_snow_globe.webp' },
   21: { kind: 'weapon', id: 'sword_xmas_ice', name: '얼음 별 칼', icon: 'travel/sword/xmas_ice_up.webp' },
-  22: { kind: 'room', id: 'furniture_snow_globe', name: '크리스마스 스노우볼', icon: 'assets/room/thumbs/gift_snow_globe.webp' },
+  22: { kind: 'coin', amount: 50, name: '코인 50개' },
   23: { kind: 'coin', amount: 100, name: '코인 100개' },
   24: { kind: 'weapon', id: 'sword_xmas_ginger', name: '진저브레드 대검', icon: 'travel/sword/xmas_ginger_up.webp' },
 }
