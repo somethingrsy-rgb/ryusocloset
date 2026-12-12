@@ -76,7 +76,7 @@
   },
   {
     "id": "accessory_santa_beard",
-    "category": "accessory",
+    "category": "beard",
     "name": {
       "ko": "산타 수염",
       "en": "Santa Beard"
@@ -95,7 +95,7 @@
     },
     "image": "assets/clothes/gift/accessory_santa_beard.webp",
     "thumb": "assets/thumbs/accessory_santa_beard.webp",
-    "zIndex": 70,
+    "zIndex": 71,
     "native": true,
     "gift": true
   }

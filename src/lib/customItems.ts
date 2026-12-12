@@ -26,6 +26,7 @@ const PLACEMENT: Record<Category, { cx: number; cy: number; w: number; maxH: num
   shoes: { cx: 512, cy: 1485, w: 320, maxH: 120 },
   wig: { cx: 512, cy: 420, w: 840, maxH: 900 },
   accessory: { cx: 512, cy: 230, w: 300, maxH: 250 },
+  beard: { cx: 512, cy: 620, w: 300, maxH: 200 },
   wand: { cx: 864, cy: 900, w: 160, maxH: 520 },
   bag: { cx: 770, cy: 1050, w: 230, maxH: 300 },
 }
