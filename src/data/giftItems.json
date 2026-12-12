@@ -73,5 +73,30 @@
     "zIndex": 20,
     "native": true,
     "gift": true
+  },
+  {
+    "id": "accessory_santa_beard",
+    "category": "accessory",
+    "name": {
+      "ko": "산타 수염",
+      "en": "Santa Beard"
+    },
+    "color": "white",
+    "colorName": {
+      "ko": "흰색",
+      "en": "White"
+    },
+    "colorHex": "#f6efe6",
+    "box": {
+      "x": 170,
+      "y": 598,
+      "w": 684,
+      "h": 492
+    },
+    "image": "assets/clothes/gift/accessory_santa_beard.webp",
+    "thumb": "assets/thumbs/accessory_santa_beard.webp",
+    "zIndex": 70,
+    "native": true,
+    "gift": true
   }
 ]

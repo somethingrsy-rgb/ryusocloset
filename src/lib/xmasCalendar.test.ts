@@ -50,7 +50,7 @@ describe('크리스마스 캘린더', () => {
       expect(game.isLocked(it)).toBe(false)
       n++
     }
-    expect(n).toBe(3)
+    expect(n).toBe(4)
   })
   it('선물 칼은 기존 검보다 세고 처음엔 없다', async () => {
     const { x, w } = await load()

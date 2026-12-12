@@ -20,7 +20,7 @@ export const XMAS_GIFTS: Record<number, XmasGift> = {
   16: { kind: 'item', id: 'bottom_santa_trousers', name: '산타 바지', icon: 'assets/thumbs/bottom_santa_trousers.webp' },
   17: { kind: 'coin', amount: 50, name: '코인 50개' },
   18: { kind: 'weapon', id: 'sword_xmas_candy', name: '사탕 지팡이 칼', icon: 'travel/sword/xmas_candy_up.webp' },
-  19: { kind: 'coin', amount: 30, name: '코인 30개' },
+  19: { kind: 'item', id: 'accessory_santa_beard', name: '산타 수염', icon: 'assets/thumbs/accessory_santa_beard.webp' },
   20: { kind: 'item', id: 'outer_santa_coat', name: '산타 코트', icon: 'assets/thumbs/outer_santa_coat.webp' },
   21: { kind: 'weapon', id: 'sword_xmas_ice', name: '얼음 별 칼', icon: 'travel/sword/xmas_ice_up.webp' },
   22: { kind: 'coin', amount: 50, name: '코인 50개' },
