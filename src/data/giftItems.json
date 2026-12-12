@@ -98,5 +98,30 @@
     "zIndex": 71,
     "native": true,
     "gift": true
+  },
+  {
+    "id": "hat_santa",
+    "category": "hat",
+    "name": {
+      "ko": "산타 모자",
+      "en": "Santa Hat"
+    },
+    "color": "red",
+    "colorName": {
+      "ko": "빨강",
+      "en": "Red"
+    },
+    "colorHex": "#c8102e",
+    "box": {
+      "x": 182,
+      "y": 30,
+      "w": 660,
+      "h": 410
+    },
+    "image": "assets/clothes/gift/hat_santa.webp",
+    "thumb": "assets/thumbs/hat_santa.webp",
+    "zIndex": 72,
+    "native": true,
+    "gift": true
   }
 ]

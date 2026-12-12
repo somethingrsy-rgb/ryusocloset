@@ -19,6 +19,7 @@ export const CATEGORY_ICON: Record<Category, string> = {
   wig: '💇',
   accessory: '🎀',
   beard: '🎅',
+  hat: '🎩',
   wand: '🪄',
   bag: '👜',
 }
@@ -49,7 +50,7 @@ export function Closet({ category, onCategory, outfit, onToggle, onDragWear, dro
   const { lang, t } = useI18n()
   const labels = CATEGORY_LABEL[lang]
   // 수염은 헤어핀 탭 안에서 고르고, 헤어핀과 함께 쓸 수 있다(자기 칸이 따로 있다)
-  const all = category === 'accessory' ? [...ITEMS_BY_CATEGORY.accessory, ...ITEMS_BY_CATEGORY.beard] : ITEMS_BY_CATEGORY[category]
+  const all = category === 'accessory' ? [...ITEMS_BY_CATEGORY.accessory, ...ITEMS_BY_CATEGORY.hat, ...ITEMS_BY_CATEGORY.beard] : ITEMS_BY_CATEGORY[category]
   const items = visible(all).filter(item => !isLocked(item))
   const nHidden = hiddenCount(all.map((i) => i.id))
   const { press, ghost, ignoreClick } = useThumbDrag(dropRef, onDragOver)
@@ -71,7 +72,7 @@ export function Closet({ category, onCategory, outfit, onToggle, onDragWear, dro
               }`}
             >
               <img src={assetUrl(`assets/closet-tabs/${c}.webp`)} alt="" draggable={false} className="h-12 w-12 object-contain" />
-              {(outfit[c] || (c === 'accessory' && outfit.beard)) && (
+              {(outfit[c] || (c === 'accessory' && (outfit.beard || outfit.hat))) && (
                 <span
                   aria-hidden
                   className={`absolute top-1 right-1 h-2 w-2 rounded-full ${active ? 'bg-white' : 'bg-blush'}`}

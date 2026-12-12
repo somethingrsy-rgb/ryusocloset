@@ -131,3 +131,12 @@ it('수염은 헤어핀과 따로 칸이 있어서 함께 쓸 수 있다', () =>
   expect(worn).toEqual({ accessory: pin.id, beard: beard.id })
   expect(sanitizeOutfit(worn, { [pin.id]: pin, [beard.id]: beard })).toEqual(worn)
 })
+
+it('산타 모자는 모자 칸이라 헤어핀·수염과 함께 쓸 수 있다', () => {
+  const pin = ITEMS.find((i) => i.category === 'accessory' && !i.gift)!
+  const hat = ITEMS.find((i) => i.id === 'hat_santa')!
+  const beard = ITEMS.find((i) => i.id === 'accessory_santa_beard')!
+  expect(hat.category).toBe('hat')
+  const worn = toggleItem(toggleItem(toggleItem({}, pin), beard), hat)
+  expect(worn).toEqual({ accessory: pin.id, beard: beard.id, hat: hat.id })
+})

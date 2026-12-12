@@ -51,7 +51,7 @@ describe('크리스마스 캘린더', () => {
       expect(game.isLocked(it)).toBe(false)
       n++
     }
-    expect(n).toBe(4)
+    expect(n).toBe(5)
   })
   it('선물 칼은 기존 검보다 세고 처음엔 없다', async () => {
     const { x, w } = await load()
@@ -74,14 +74,14 @@ describe('크리스마스 캘린더', () => {
   it('올려 준 아이템 8개가 모두 캘린더 선물에 들어 있고 12일 첫 칸부터 아이템이다', async () => {
     const { x } = await load()
     const ids = Object.values(x.XMAS_GIFTS).flatMap((g) => ('id' in g ? [g.id] : []))
-    expect(new Set(ids).size).toBe(8)
+    expect(new Set(ids).size).toBe(9)
     expect(x.XMAS_GIFTS[12].kind).not.toBe('coin')
   })
   it('코인 선물은 코인을 준다', async () => {
     const { x, farm } = await load()
     const before = farm.getFarm().coins
-    x.openToday(at(22))
-    expect(farm.getFarm().coins).toBe(before + 50)
+    x.openToday(at(23))
+    expect(farm.getFarm().coins).toBe(before + 100)
   })
   it('예전 순서로 12일 칸을 이미 열었던 사람은 새 12일 선물(나무)을 한 번 채워 받는다', async () => {
     const { x } = await load()
@@ -108,7 +108,7 @@ describe('크리스마스 캘린더', () => {
     expect(t.treeGot()).toEqual({ tree: true, lights: true, orn: true })
     expect(game.isFound('shoes_santa_boots')).toBe(true)
     expect(w.getOwned().has('sword_xmas_ginger')).toBe(true)
-    expect(farm.getFarm().coins).toBe(coins0 + 150)
+    expect(farm.getFarm().coins).toBe(coins0 + 100)
     expect(x.devUndo()).toBe(13)
     expect(x.devOn()).toBe(false)
     expect(t.treeGot()).toEqual({ tree: false, lights: false, orn: false })
