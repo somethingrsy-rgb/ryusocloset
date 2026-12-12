@@ -112,7 +112,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   Object.assign(dom.style, { display: 'block', touchAction: 'none', width: '100%', height: '100%' })
 
   const scene = new THREE.Scene()
-  if (!opts.bare) { scene.background = new THREE.Color(WINTER ? 0xdbe8f4 : (opts.sky ?? 0xbfe6ff)); scene.fog = new THREE.Fog(WINTER ? 0xe6eef7 : 0xd9f0ff, 35, 95) }
+  if (!opts.bare) { scene.background = new THREE.Color(WINTER ? 0xafaefd : (opts.sky ?? 0xbfe6ff)); scene.fog = new THREE.Fog(WINTER ? 0xe0e5fc : 0xd9f0ff, 35, 95) }
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300)
   scene.add(new THREE.HemisphereLight(WINTER ? 0xf2f7ff : 0xffffff, WINTER ? 0xa9bdd6 : 0x88bb66, 1.6))
   const sun = new THREE.DirectionalLight(0xfff3d6, 1.6)
@@ -147,11 +147,22 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   }
   }
 
+  // 겨울 배경 그림: 눈 덮인 산·성·보랏빛 하늘이 사방을 빙 둘러싼다(그림을 좌우로 뒤집어 이어 붙여 끊기지 않게, 카메라를 따라다닌다)
+  let backdrop: THREE.Mesh | null = null
+  if (WINTER && !opts.bare) {
+    const R = 120, tex = new THREE.TextureLoader().load(assetUrl('cafe/3d/winter_bg.webp'))
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = THREE.MirroredRepeatWrapping; tex.repeat.set(2, 1); keep(tex)
+    const Hh = (2 * Math.PI * R) / 6, below = Hh * 0.4
+    backdrop = new THREE.Mesh(keep(new THREE.CylinderGeometry(R, R, Hh, 64, 1, true)), keep(new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })))
+    backdrop.position.y = Hh / 2 - below
+    backdrop.renderOrder = -1
+    scene.add(backdrop)
+  }
   // 구름
   const cloudGeo = keep(new THREE.SphereGeometry(1, 12, 10))
   const cloudMat = keep(new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35 }))
   const clouds: THREE.Group[] = []
-  for (let i = 0; i < (opts.bare ? 0 : 12); i++) {
+  for (let i = 0; i < (opts.bare || WINTER ? 0 : 12); i++) {
     const c = new THREE.Group()
     for (let k = 0; k < 4; k++) {
       const b = new THREE.Mesh(cloudGeo, cloudMat)
@@ -447,6 +458,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
     for (const c of clouds) { c.position.x += dt * 0.6; if (c.position.x > 90) c.position.x = -90 }
     marker.scale.setScalar(1 + Math.sin(now / 200) * 0.08)
     for (const fn of frameFns) fn(dt, now)
+    if (backdrop) backdrop.position.set(camera.position.x, backdrop.position.y, camera.position.z)
     renderer.render(scene, camera)
     frame = requestAnimationFrame(tick)
   }
