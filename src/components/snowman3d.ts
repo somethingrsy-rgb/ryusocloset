@@ -1,6 +1,6 @@
 /**
  * ⛄ 눈사람 만들기(3D 산책): 눈덩이를 밀면서 걸으면 점점 커진다.
- * 몸 → 가운데 → 머리 순서로 세 덩이를 굴려서 "놓기"를 누르면, 몸 위에 쌓이고 마지막에 얼굴·목도리·팔이 생긴다.
+ * 몸 → 머리 두 덩이를 굴려서 "놓기"를 누르면, 머리는 어디서 놓아도 몸 위로 날아가 쌓이고 얼굴·목도리·팔이 생긴다.
  * 다 만든 눈사람은 이 기기에 저장해서(최대 12개) 다음에 와도 그 자리에 서 있다.
  */
 import * as THREE from 'three'
@@ -10,19 +10,16 @@ import type { World } from './world3d'
 
 /** 덩이마다: 처음 크기, 놓을 수 있는 크기, 더 커질 수 있는 크기(반지름) */
 export const PARTS = [
-  { r0: 0.15, ready: 0.4, cap: 0.6, name: '몸' },
-  { r0: 0.13, ready: 0.32, cap: 0.44, name: '가운데' },
-  { r0: 0.12, ready: 0.24, cap: 0.32, name: '머리' },
+  { r0: 0.15, ready: 0.4, cap: 0.65, name: '몸' },
+  { r0: 0.13, ready: 0.28, cap: 0.42, name: '머리' },
 ] as const
 /** 굴린 거리 1칸마다 커지는 크기 */
 export const GROW = 0.06
-/** 쌓을 때 몸에서 이만큼 안에 있어야 한다 */
-const STACK_NEAR = 3.2
 const SAVE_KEY = 'ryuso.walk.snowmen'
 const MAX_SAVED = 12
 
-export interface SnowSaved { x: number; z: number; r: [number, number, number]; yaw: number }
-export interface SnowUi { part: 0 | 1 | 2; pct: number; ready: boolean; msg: string | null }
+export interface SnowSaved { x: number; z: number; r: [number, number]; yaw: number }
+export interface SnowUi { part: 0 | 1; pct: number; ready: boolean; msg: string | null }
 export interface Snowman {
   start: () => void
   /** 지금 굴리는 덩이를 놓는다 */
@@ -37,17 +34,22 @@ export interface Snowman {
 export const loadSnowmen = (): SnowSaved[] => {
   try {
     const v = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '[]')
-    return Array.isArray(v) ? v.filter((s) => s && [s.x, s.z, s.yaw].every(Number.isFinite) && Array.isArray(s.r) && s.r.length === 3 && s.r.every(Number.isFinite)).slice(-MAX_SAVED) : []
+    if (!Array.isArray(v)) return []
+    const out: SnowSaved[] = []
+    for (const s of v) {
+      if (!s || ![s.x, s.z, s.yaw].every(Number.isFinite) || !Array.isArray(s.r) || !s.r.every(Number.isFinite)) continue
+      // 예전 3단 눈사람은 몸과 머리만 남긴다
+      if (s.r.length === 3) out.push({ x: s.x, z: s.z, yaw: s.yaw, r: [s.r[0], s.r[2]] })
+      else if (s.r.length === 2) out.push({ x: s.x, z: s.z, yaw: s.yaw, r: [s.r[0], s.r[1]] })
+    }
+    return out.slice(-MAX_SAVED)
   } catch { return [] }
 }
 const saveSnowmen = (list: SnowSaved[]) => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(list.slice(-MAX_SAVED))) } catch { /* 이번만 */ } }
 /** 굴린 거리 → 크기 */
-export const radiusFor = (part: 0 | 1 | 2, rolled: number) => Math.min(PARTS[part].cap, PARTS[part].r0 + rolled * GROW)
-/** 쌓는 높이: [몸, 가운데, 머리] 가운데의 높이(눈덩이끼리 조금 겹친다) */
-export const stackY = (r: readonly [number, number, number]): [number, number, number] => {
-  const y0 = r[0], y1 = 2 * r[0] + 0.85 * r[1], y2 = 2 * r[0] + 1.85 * r[1] + 0.85 * r[2]
-  return [y0, y1, y2]
-}
+export const radiusFor = (part: 0 | 1, rolled: number) => Math.min(PARTS[part].cap, PARTS[part].r0 + rolled * GROW)
+/** 쌓는 높이: [몸, 머리] 중심의 높이(눈덩이끼리 조금 겹친다) */
+export const stackY = (r: readonly [number, number]): [number, number] => [r[0], 2 * r[0] + 0.85 * r[1]]
 
 export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowUi | null) => void }): Snowman {
   const { scene, keep } = w
@@ -66,23 +68,22 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
   const build = (s: SnowSaved) => {
     const g = new THREE.Group()
     const y = stackY(s.r)
-    for (let i = 0; i < 3; i++) { const b = mk(s.r[i]); b.position.y = y[i]; g.add(b) }
-    const [rb, rm, rh] = s.r
-    const hy = y[2]
+    for (let i = 0; i < 2; i++) { const b = mk(s.r[i]); b.position.y = y[i]; g.add(b) }
+    const [rb, rh] = s.r
+    const hy = y[1]
     const eye = (sx: number) => { const e = new THREE.Mesh(sphere, dark); e.scale.setScalar(rh * 0.1); e.position.set(sx * rh * 0.3, hy + rh * 0.22, rh * 0.9); g.add(e) }
     eye(-1); eye(1)
     const nose = new THREE.Mesh(cone, orange); nose.scale.set(rh * 0.12, rh * 0.55, rh * 0.12); nose.rotation.x = Math.PI / 2; nose.position.set(0, hy + rh * 0.02, rh * 1.15); g.add(nose)
-    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(sphere, dark); b.scale.setScalar(rm * 0.09); b.position.set(0, y[1] + rm * (0.45 - i * 0.4), rm * 0.93); g.add(b) }
+    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(sphere, dark); b.scale.setScalar(rb * 0.08); b.position.set(0, y[0] + rb * (0.4 - i * 0.35), rb * 0.94); g.add(b) }
     const scarf = new THREE.Mesh(torus, red); scarf.scale.set(rh * 0.85, rh * 0.85, rh * 0.85); scarf.rotation.x = Math.PI / 2; scarf.position.y = hy - rh * 0.78; g.add(scarf)
     for (const sx of [-1, 1]) {
-      const arm = new THREE.Mesh(cyl, brown); arm.scale.set(0.045, rm * 1.5, 0.045)
-      arm.rotation.z = sx * 1.1; arm.position.set(sx * (rm + rm * 0.55), y[1] + rm * 0.35, 0); g.add(arm)
+      const arm = new THREE.Mesh(cyl, brown); arm.scale.set(0.045, rb * 1.3, 0.045)
+      arm.rotation.z = sx * 1.1; arm.position.set(sx * (rb + rb * 0.5), y[0] + rb * 0.45, 0); g.add(arm)
     }
     const hatBrim = new THREE.Mesh(cyl, dark); hatBrim.scale.set(rh * 0.85, 0.03, rh * 0.85); hatBrim.position.y = hy + rh * 0.88; g.add(hatBrim)
     const hatTop = new THREE.Mesh(cyl, dark); hatTop.scale.set(rh * 0.5, rh * 0.7, rh * 0.5); hatTop.position.y = hy + rh * 0.88 + rh * 0.35; g.add(hatTop)
     g.position.set(s.x, 0, s.z)
     g.rotation.y = s.yaw
-    void rb
     scene.add(g)
     const ob = { x: s.x, z: s.z, r: s.r[0] * 0.95 }
     w.obstacles.push(ob)
@@ -93,12 +94,12 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
   for (const s of saved) built.push(build(s))
 
   // 지금 만드는 중
-  let on = false, part: 0 | 1 | 2 = 0, rolled = 0, ball: THREE.Mesh | null = null, prevX = 0, prevZ = 0
+  let on = false, part: 0 | 1 = 0, rolled = 0, ball: THREE.Mesh | null = null, prevX = 0, prevZ = 0
   const placedR: number[] = []
   const placedMeshes: THREE.Mesh[] = []
   let body = { x: 0, z: 0 }
   let rolling: { x: number; z: number; r: number } = { x: 0, z: 0, r: PARTS[0].r0 }
-  let anim: { m: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3; t: number; done: () => void } | null = null
+  let anim: { m: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number; arc: number; done: () => void } | null = null
   let lastPct = -1, lastReady = false, toast: string | null = null, toastT = 0
   const radius = () => radiusFor(part, rolled)
   const pushUi = () => {
@@ -110,10 +111,8 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
   }
   const spawnBall = () => {
     rolled = 0
-    const a = Math.atan2(w.me.x - body.x, w.me.z - body.z)
-    // 처음 덩이는 내 앞에, 그 다음 덩이는 몸에서 조금 떨어진 곳에
-    const fx = part === 0 ? w.me.x + w.me.dir * 1.6 : body.x + Math.sin(a + 1.2) * 4.5
-    const fz = part === 0 ? w.me.z + 0.4 : body.z + Math.cos(a + 1.2) * 4.5
+    // 덩이는 늘 내 앞에서 시작한다(몸을 찾으러 가지 않아도 된다)
+    const fx = w.me.x + w.me.dir * 1.6, fz = w.me.z + 0.4
     rolling = { x: Math.max(-opts.bounds + 2, Math.min(opts.bounds - 2, fx)), z: Math.max(-opts.bounds + 2, Math.min(opts.bounds - 2, fz)), r: PARTS[part].r0 }
     if (!ball) { ball = mk(1); scene.add(ball) }
     ball.scale.setScalar(rolling.r); ball.position.set(rolling.x, rolling.r, rolling.z)
@@ -135,8 +134,8 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
     say('눈덩이를 밀면서 걸어 보세요 ⛄')
   }
   const finish = () => {
-    const [r0, r1, r2] = placedR
-    const s: SnowSaved = { x: body.x, z: body.z, r: [r0, r1, r2], yaw: Math.atan2(w.me.x - body.x, w.me.z - body.z) }
+    const [r0, r1] = placedR
+    const s: SnowSaved = { x: body.x, z: body.z, r: [r0, r1], yaw: Math.atan2(w.me.x - body.x, w.me.z - body.z) }
     // 만드는 중 쌓아 둔 것을 지우고 얼굴까지 있는 완성본으로 바꾼다
     clearWip()
     built.push(build(s))
@@ -148,7 +147,7 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
     playServe()
     on = false; opts.onUi(null)
     toast = null
-    opts.onUi({ part: 2, pct: 100, ready: true, msg: '⛄ 눈사람 완성! +5 코인' })
+    opts.onUi({ part: 1, pct: 100, ready: true, msg: '⛄ 눈사람 완성! +5 코인' })
     setTimeout(() => { if (!on) opts.onUi(null) }, 2600)
   }
   const place = () => {
@@ -160,25 +159,25 @@ export function attachSnowman(w: World, opts: { bounds: number; onUi: (ui: SnowU
       body = { x: rolling.x, z: rolling.z }
       placedR.push(r); placedMeshes.push(ball); ball = null
       wipOb = { x: body.x, z: body.z, r: r * 0.95 }; w.obstacles.push(wipOb)
-      playServe(); part = 1; spawnBall(); say('좋아요! 이제 가운데 덩이를 굴려요')
+      playServe(); part = 1; spawnBall(); say('좋아요! 이제 머리 덩이를 굴려요 · 다 되면 어디서든 놓아요')
       return
     }
-    if (Math.hypot(rolling.x - body.x, rolling.z - body.z) > STACK_NEAR + placedR[0]) { say('눈사람 몸 가까이로 밀고 와서 놓아요'); return }
-    // 몸 위로 폴짝 올라가서 쌓인다
+    // 몸이 멀리 있어도 그 자리에서 놓으면 눈덩이가 몸 위로 날아가 쌓인다
     placedR.push(r)
-    const ys = stackY([placedR[0], placedR[1] ?? r, placedR[2] ?? r] as [number, number, number])
-    const to = new THREE.Vector3(body.x, ys[part], body.z)
+    const ys = stackY([placedR[0], r])
+    const to = new THREE.Vector3(body.x, ys[1], body.z)
     const m = ball; ball = null
-    anim = { m, from: m.position.clone(), to, t: 0, done: () => { placedMeshes.push(m); playOrder(); if (part === 1) { part = 2; spawnBall(); say('마지막! 머리 덩이를 굴려요') } else finish() } }
+    const dist = Math.hypot(body.x - rolling.x, body.z - rolling.z)
+    anim = { m, from: m.position.clone(), to, t: 0, dur: Math.min(1.4, 0.5 + dist * 0.03), arc: 1.2 + dist * 0.08, done: () => { placedMeshes.push(m); playOrder(); finish() } }
   }
   const cancel = () => { if (!on) return; clearWip(); on = false; opts.onUi(null) }
 
   w.onFrame((dt) => {
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) { toast = null; pushUi() } }
     if (anim) {
-      anim.t = Math.min(1, anim.t + dt / 0.5)
+      anim.t = Math.min(1, anim.t + dt / anim.dur)
       const k = anim.t, e = k * k * (3 - 2 * k)
-      anim.m.position.lerpVectors(anim.from, anim.to, e); anim.m.position.y += Math.sin(Math.PI * k) * 1.2
+      anim.m.position.lerpVectors(anim.from, anim.to, e); anim.m.position.y += Math.sin(Math.PI * k) * anim.arc
       if (anim.t >= 1) { const d = anim.done; anim = null; d() }
       return
     }

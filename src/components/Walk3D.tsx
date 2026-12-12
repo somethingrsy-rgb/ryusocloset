@@ -652,7 +652,7 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
         <div className="pointer-events-auto absolute inset-x-3 bottom-12 z-20 mx-auto flex max-w-sm items-center gap-2 rounded-2xl bg-white/95 p-2 shadow-lg">
           <span className="text-2xl">⛄</span>
           <div className="min-w-0 flex-1">
-            <p className="m-0 truncate text-xs font-black text-[#2b5f8f]">{snowUi.msg ?? `${snowUi.part + 1}/3 ${PARTS[snowUi.part].name} 덩이 · 밀면서 걸어요`}</p>
+            <p className="m-0 truncate text-xs font-black text-[#2b5f8f]">{snowUi.msg ?? `${snowUi.part + 1}/2 ${PARTS[snowUi.part].name} 덩이 · 밀면서 걸어요`}</p>
             {!snowDone && <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#dbe8f4]"><div className="h-full rounded-full bg-[#7fb6ee] transition-[width]" style={{ width: `${snowUi.pct}%` }} /></div>}
           </div>
           {!snowDone && <button onClick={() => { playTap(); snowRef.current?.place() }} className={`min-h-10 rounded-full px-3 text-sm font-black text-white ${snowUi.ready ? 'bg-[#4a9be0]' : 'bg-[#9bb6d0]'}`}>✋ 놓기</button>}
