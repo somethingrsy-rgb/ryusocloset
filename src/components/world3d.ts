@@ -197,7 +197,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   let dirtTex: THREE.Texture | null = null
   const addPath = (x0: number, z0: number, x1: number, z1: number, width: number) => {
     const len = Math.hypot(x1 - x0, z1 - z0)
-    if (!dirtTex) { dirtTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path.webp' : 'cafe/3d/dirt.webp')); dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping; dirtTex.repeat.set(1, len / width) }
+    if (!dirtTex) { dirtTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path2.webp' : 'cafe/3d/dirt.webp')); dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping; dirtTex.repeat.set(1, len / width) }
     const path = new THREE.Mesh(keep(new THREE.PlaneGeometry(width, len)), keep(new THREE.MeshLambertMaterial({ map: dirtTex })))
     path.rotation.order = 'YXZ'
     path.rotation.set(-Math.PI / 2, Math.atan2(x1 - x0, z1 - z0), 0)
@@ -208,7 +208,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   let curveTex: THREE.Texture | null = null
   /** 길 끝 꾸미기: 둥근 끝(흙 원판) + 양옆 꽃 덤불(길이 갑자기 끝나 보이지 않게) */
   const capEnd = (x: number, z: number, ux: number, uz: number, width: number, bushes: boolean) => {
-    if (!curveTex) { curveTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path.webp' : 'cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
+    if (!curveTex) { curveTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path2.webp' : 'cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
     const cap = new THREE.Mesh(keep(new THREE.CircleGeometry(width / 2, 24)), keep(new THREE.MeshLambertMaterial({ map: curveTex })))
     cap.rotation.x = -Math.PI / 2
     cap.position.set(x, 0.011, z)
@@ -239,7 +239,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
     geo.setIndex(idx)
     geo.computeVertexNormals()
-    if (!curveTex) { curveTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path.webp' : 'cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
+    if (!curveTex) { curveTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path2.webp' : 'cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
     const path = new THREE.Mesh(geo, keep(new THREE.MeshLambertMaterial({ map: curveTex, side: THREE.DoubleSide })))
     path.receiveShadow = true
     scene.add(path)
