@@ -73,14 +73,21 @@ describe('크리스마스 캘린더', () => {
   })
   it('올려 준 아이템 8개가 모두 캘린더 선물에 들어 있고 12일 첫 칸부터 아이템이다', async () => {
     const { x } = await load()
-    const ids = Object.values(x.XMAS_GIFTS).flatMap((g) => (g.kind === 'coin' ? [] : [g.id]))
+    const ids = Object.values(x.XMAS_GIFTS).flatMap((g) => ('id' in g ? [g.id] : []))
     expect(new Set(ids).size).toBe(8)
     expect(x.XMAS_GIFTS[12].kind).not.toBe('coin')
   })
   it('코인 선물은 코인을 준다', async () => {
     const { x, farm } = await load()
     const before = farm.getFarm().coins
-    x.openToday(at(15))
-    expect(farm.getFarm().coins).toBe(before + 30)
+    x.openToday(at(22))
+    expect(farm.getFarm().coins).toBe(before + 50)
+  })
+  it('나무·전구·구슬 선물은 트리 재료로 모인다', async () => {
+    const { x } = await load()
+    const t = await import('./xmasTree')
+    expect(t.treeGot()).toEqual({ tree: false, lights: false, orn: false })
+    x.openToday(at(15)); x.openToday(at(17)); x.openToday(at(19))
+    expect(t.treeGot()).toEqual({ tree: true, lights: true, orn: true })
   })
 })
