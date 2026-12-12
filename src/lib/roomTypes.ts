@@ -25,6 +25,8 @@ export interface RoomItemDef {
   group: RoomGroup
   /** 테마 소품이면 테마 id (내 방 '테마' 탭에만 보인다. group 은 겹치는 순서만 정한다) */
   theme?: string
+  /** 크리스마스 캘린더 선물: 받기 전에는 트레이에 안 보인다 */
+  gift?: boolean
   name: { ko: string; en: string }
   /** 투명 여백을 잘라낸 webp (public 기준 상대 경로) */
   image: string

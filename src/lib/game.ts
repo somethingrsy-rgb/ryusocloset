@@ -71,7 +71,7 @@ export const inPool = (i: Pick<Item, 'id' | 'category' | 'native' | 'gift'>) =>
 
 /** 캠핑 용품은 테마 소품 탭에 있지만 처음부터 쓸 수 있다 (여행에서 찾는 대상이 아님) */
 export const inRoomPool = (item: Pick<RoomItemDef, 'id' | 'theme'>) => !!item.theme && item.theme !== 'camp' && !isCustomRoomItem(item)
-export const isRoomLocked = (item: Pick<RoomItemDef, 'id' | 'theme'>) => state.lock && inRoomPool(item) && !state.found.includes(item.id)
+export const isRoomLocked = (item: Pick<RoomItemDef, 'id' | 'theme' | 'gift'>) => ((state.lock && inRoomPool(item)) || !!item.gift) && !state.found.includes(item.id)
 /** 테마옷(의상)은 상점에서만 살 수 있고, 여행·길에서는 찾지 못한다 */
 export const SHOP_ONLY: readonly Category[] = ['costume']
 /** 여행에서 찾을 수 있는 아이템 (상점 전용 제외) */
