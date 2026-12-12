@@ -128,7 +128,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   const B = opts.bounds
   // 땅: grass 를 주면 그 무늬 그림(카페 잔디)을 이어 깔고, 아니면 연두색 + 얼룩
   const loaderG = new THREE.TextureLoader()
-  const grassTex = opts.grass ? loaderG.load(WINTER ? assetUrl('cafe/3d/snow.webp') : opts.grass) : null
+  const grassTex = opts.grass ? loaderG.load(WINTER ? assetUrl('cafe/3d/snow2.webp') : opts.grass) : null
   if (grassTex) { grassTex.colorSpace = THREE.SRGBColorSpace; grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set((B * 3) / 8, (B * 3) / 8); keep(grassTex) }
   const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(B * 3, B * 3)), grassTex ? keep(new THREE.MeshLambertMaterial({ map: grassTex })) : lambert(WINTER ? 0xf2f6fb : 0x8fd16a))
   ground.rotation.x = -Math.PI / 2
