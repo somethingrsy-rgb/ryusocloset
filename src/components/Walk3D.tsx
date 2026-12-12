@@ -20,7 +20,7 @@ import { getMeet, talkFor, type Talk } from '../lib/meet'
 import { playOrder, playServe, playTap } from '../lib/sound'
 import type { Outfit, Tweaks } from '../lib/types'
 import { cafeShopSprite, stallSprite } from './viewSprite3d'
-import { ANIMAL_H, HOUSE_ART, createWorld, showBack, signCanvas, nameTagCanvas, emojiCanvas, type Doll, type World } from './world3d'
+import { ANIMAL_H, HOUSE_ART, WINTER, winterTree, createWorld, showBack, signCanvas, nameTagCanvas, emojiCanvas, type Doll, type World } from './world3d'
 
 /**
  * 3D 산책: 마을은 3D(길·나무·집·꽃·구름)이고, 아바타와 동물 친구는 지금 그림을 세운 '종이 인형'이다.
@@ -266,7 +266,7 @@ export function Walk3D({ outfit, tweaks, onExit, onGo, onEnter }: { outfit: Outf
       const [x, z] = i % 2 ? [s0.x + Math.cos(a) * far, s0.z + Math.sin(a) * far] : [(rnd() - 0.5) * WORLD * 1.9, (rnd() - 0.5) * WORLD * 1.9]
       if (nearRoad(x, z, 4.5) || w.obstacles.some((t) => (t.x - x) ** 2 + (t.z - z) ** 2 < 9)) continue
       // 산책 마을 나무는 초록·노랑·주황 꽃나무 세 가지만
-      w.addTree(x, z, 0.8 + rnd() * 0.5, WALK_TREES[Math.floor(rnd() * WALK_TREES.length)])
+      w.addTree(x, z, 0.8 + rnd() * 0.5, WINTER ? winterTree(rnd()) : WALK_TREES[Math.floor(rnd() * WALK_TREES.length)])
       trees++
     }
     // 꽃 덤불: 길가와 들판 여기저기

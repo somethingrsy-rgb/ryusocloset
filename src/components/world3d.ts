@@ -23,9 +23,17 @@ export const TREE_ART = [
 ] as const
 /** 농장·카페 나무: 초록 나무가 대부분이고 노랑·주황 나무는 드문드문(r 은 0~1 난수) */
 export const meadowTree = (r: number) =>
-  r < 0.2 ? { img: 'cafe/3d/tree_yellow.webp', aspect: 824 / 866, h: 4.0 }
-    : r < 0.4 ? { img: 'cafe/3d/tree_orange.webp', aspect: 827 / 865, h: 4.0 }
-      : TREE_ART[0]
+  WINTER ? winterTree(r)
+    : r < 0.2 ? { img: 'cafe/3d/tree_yellow.webp', aspect: 824 / 866, h: 4.0 }
+      : r < 0.4 ? { img: 'cafe/3d/tree_orange.webp', aspect: 827 / 865, h: 4.0 }
+        : TREE_ART[0]
+/** 겨울 배경: 산책·농장·카페의 땅·하늘·나무를 겨울로 (false 로 바꾸면 봄 모습) */
+export const WINTER = true
+/** 겨울 나무: 눈 쌓인 전나무가 대부분, 크리스마스 트리와 키 큰 나무가 드문드문(r 은 0~1 난수) */
+export const winterTree = (r: number) =>
+  r < 0.15 ? { img: 'travel/3d/tree_xmas.webp', aspect: 796 / 1183, h: 4.4 }
+    : r < 0.35 ? { img: 'travel/3d/tree_cypress.webp', aspect: 339 / 1096, h: 4.8 }
+      : { img: 'travel/3d/tree_snow.webp', aspect: 764 / 1142, h: 4.4 }
 /** 여행 3D 집 그림 */
 export const HOUSE_ART = [
   { img: 'travel/3d/house_potion.webp', aspect: 1021 / 1206 },
@@ -104,9 +112,9 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   Object.assign(dom.style, { display: 'block', touchAction: 'none', width: '100%', height: '100%' })
 
   const scene = new THREE.Scene()
-  if (!opts.bare) { scene.background = new THREE.Color(opts.sky ?? 0xbfe6ff); scene.fog = new THREE.Fog(0xd9f0ff, 35, 95) }
+  if (!opts.bare) { scene.background = new THREE.Color(WINTER ? 0xdbe8f4 : (opts.sky ?? 0xbfe6ff)); scene.fog = new THREE.Fog(WINTER ? 0xe6eef7 : 0xd9f0ff, 35, 95) }
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300)
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x88bb66, 1.6))
+  scene.add(new THREE.HemisphereLight(WINTER ? 0xf2f7ff : 0xffffff, WINTER ? 0xa9bdd6 : 0x88bb66, 1.6))
   const sun = new THREE.DirectionalLight(0xfff3d6, 1.6)
   sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048)
@@ -120,9 +128,9 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   const B = opts.bounds
   // 땅: grass 를 주면 그 무늬 그림(카페 잔디)을 이어 깔고, 아니면 연두색 + 얼룩
   const loaderG = new THREE.TextureLoader()
-  const grassTex = opts.grass ? loaderG.load(opts.grass) : null
+  const grassTex = opts.grass ? loaderG.load(WINTER ? assetUrl('cafe/3d/snow.webp') : opts.grass) : null
   if (grassTex) { grassTex.colorSpace = THREE.SRGBColorSpace; grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping; grassTex.repeat.set((B * 3) / 8, (B * 3) / 8); keep(grassTex) }
-  const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(B * 3, B * 3)), grassTex ? keep(new THREE.MeshLambertMaterial({ map: grassTex })) : lambert(0x8fd16a))
+  const ground = new THREE.Mesh(keep(new THREE.PlaneGeometry(B * 3, B * 3)), grassTex ? keep(new THREE.MeshLambertMaterial({ map: grassTex })) : lambert(WINTER ? 0xf2f6fb : 0x8fd16a))
   ground.rotation.x = -Math.PI / 2
   ground.receiveShadow = true
   ground.visible = !opts.bare
@@ -130,7 +138,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   if (!grassTex && !opts.bare) {
   const patchGeo = keep(new THREE.CircleGeometry(1, 20))
   for (let i = 0; i < 40; i++) {
-    const p = new THREE.Mesh(patchGeo, lambert(rnd() < 0.5 ? 0x9edb76 : 0x84c860))
+    const p = new THREE.Mesh(patchGeo, lambert(WINTER ? (rnd() < 0.5 ? 0xe4edf7 : 0xd3e0ee) : (rnd() < 0.5 ? 0x9edb76 : 0x84c860)))
     p.rotation.x = -Math.PI / 2
     p.position.set((rnd() - 0.5) * B * 2, 0.005, (rnd() - 0.5) * B * 2)
     p.scale.setScalar(2 + rnd() * 5)
@@ -178,7 +186,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   let dirtTex: THREE.Texture | null = null
   const addPath = (x0: number, z0: number, x1: number, z1: number, width: number) => {
     const len = Math.hypot(x1 - x0, z1 - z0)
-    if (!dirtTex) { dirtTex = texOf(assetUrl('cafe/3d/dirt.webp')); dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping; dirtTex.repeat.set(1, len / width) }
+    if (!dirtTex) { dirtTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path.webp' : 'cafe/3d/dirt.webp')); dirtTex.wrapS = dirtTex.wrapT = THREE.RepeatWrapping; dirtTex.repeat.set(1, len / width) }
     const path = new THREE.Mesh(keep(new THREE.PlaneGeometry(width, len)), keep(new THREE.MeshLambertMaterial({ map: dirtTex })))
     path.rotation.order = 'YXZ'
     path.rotation.set(-Math.PI / 2, Math.atan2(x1 - x0, z1 - z0), 0)
@@ -189,7 +197,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
   let curveTex: THREE.Texture | null = null
   /** 길 끝 꾸미기: 둥근 끝(흙 원판) + 양옆 꽃 덤불(길이 갑자기 끝나 보이지 않게) */
   const capEnd = (x: number, z: number, ux: number, uz: number, width: number, bushes: boolean) => {
-    if (!curveTex) { curveTex = texOf(assetUrl('cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
+    if (!curveTex) { curveTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path.webp' : 'cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
     const cap = new THREE.Mesh(keep(new THREE.CircleGeometry(width / 2, 24)), keep(new THREE.MeshLambertMaterial({ map: curveTex })))
     cap.rotation.x = -Math.PI / 2
     cap.position.set(x, 0.011, z)
@@ -220,7 +228,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
     geo.setIndex(idx)
     geo.computeVertexNormals()
-    if (!curveTex) { curveTex = texOf(assetUrl('cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
+    if (!curveTex) { curveTex = texOf(assetUrl(WINTER ? 'cafe/3d/snow_path.webp' : 'cafe/3d/dirt.webp')); curveTex.wrapS = curveTex.wrapT = THREE.RepeatWrapping }
     const path = new THREE.Mesh(geo, keep(new THREE.MeshLambertMaterial({ map: curveTex, side: THREE.DoubleSide })))
     path.receiveShadow = true
     scene.add(path)
