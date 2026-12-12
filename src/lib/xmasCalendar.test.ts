@@ -59,7 +59,7 @@ describe('크리스마스 캘린더', () => {
     const gifts = w.WANDS.filter((s) => s.gift)
     expect(gifts).toHaveLength(3)
     for (const s of gifts) { expect(s.power).toBeGreaterThan(old); expect(w.getOwned().has(s.id)).toBe(false) }
-    expect(x.openToday(at(18))?.gift).toMatchObject({ kind: 'weapon', id: 'sword_xmas_candy' })
+    expect(x.openToday(at(19))?.gift).toMatchObject({ kind: 'weapon', id: 'sword_xmas_candy' })
     expect(w.getOwned().has('sword_xmas_candy')).toBe(true)
   })
   it('스노우볼은 받기 전엔 방 꾸미기에 안 보이고 받으면 보인다', async () => {
@@ -83,11 +83,18 @@ describe('크리스마스 캘린더', () => {
     x.openToday(at(22))
     expect(farm.getFarm().coins).toBe(before + 50)
   })
+  it('예전 순서로 12일 칸을 이미 열었던 사람은 새 12일 선물(나무)을 한 번 채워 받는다', async () => {
+    const { x } = await load()
+    const t = await import('./xmasTree')
+    localStorage.setItem('ryuso.xmas.opened', JSON.stringify([`${at(12).getFullYear()}-12`]))
+    expect(x.isOpened(12, at(12))).toBe(true)
+    expect(t.treeGot().tree).toBe(true)
+  })
   it('나무·전구·구슬 선물은 트리 재료로 모인다', async () => {
     const { x } = await load()
     const t = await import('./xmasTree')
     expect(t.treeGot()).toEqual({ tree: false, lights: false, orn: false })
-    x.openToday(at(15)); x.openToday(at(17)); x.openToday(at(19))
+    x.openToday(at(12)); x.openToday(at(13)); x.openToday(at(14))
     expect(t.treeGot()).toEqual({ tree: true, lights: true, orn: true })
   })
 })

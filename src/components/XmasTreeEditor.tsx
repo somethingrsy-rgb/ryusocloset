@@ -74,7 +74,7 @@ export function XmasTreeEditor({ tree, onChange, onMove, onClose }: { tree: Tree
       </div>
       <div className="mx-auto flex w-full max-w-[22rem] flex-col gap-2 rounded-2xl bg-white p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <button className={btn} disabled={!got.lights} onClick={() => { playTap(); patch({ lights: !tree.lights }) }}>{tree.lights ? '💡 전구 끄기' : got.lights ? '💡 전구 켜기' : '💡 전구(17일 선물)'}</button>
+          <button className={btn} disabled={!got.lights} onClick={() => { playTap(); patch({ lights: !tree.lights }) }}>{tree.lights ? '💡 전구 끄기' : got.lights ? '💡 전구 켜기' : '💡 전구(13일 선물)'}</button>
           <button className={btn} onClick={() => { playTap(); onMove() }}>📍 여기로 옮기기</button>
         </div>
         <label className="flex items-center gap-2 text-xs font-bold text-[#7d6f93]">트리 이름
@@ -89,7 +89,7 @@ export function XmasTreeEditor({ tree, onChange, onMove, onClose }: { tree: Tree
               </button>
             ))}
           </div>
-        ) : <p className="m-0 text-xs font-bold text-[#7d6f93]">구슬 선물(19일)을 받으면 여기에 모여요</p>}
+        ) : <p className="m-0 text-xs font-bold text-[#7d6f93]">구슬 선물(14일)을 받으면 여기에 모여요</p>}
         {sel != null && (
           <div className="flex flex-wrap gap-2">
             <button className={btn} onClick={() => resize(1.2)}>＋ 크게</button>
