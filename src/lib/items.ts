@@ -1,9 +1,10 @@
 import raw from '../data/items.json'
+import giftRaw from '../data/giftItems.json'
 import { CATEGORIES, type Category } from './layers'
 import { baseFiles, getAvatar, getHairstyle, hairZ, type Avatar } from './avatars'
 import type { Item } from './types'
 
-export const ITEMS: Item[] = [...(raw as Item[])]
+export const ITEMS: Item[] = [...(raw as Item[]), ...(giftRaw as Item[])]
 export const ITEM_BY_ID: Record<string, Item> = Object.fromEntries(ITEMS.map((i) => [i.id, i]))
 export const ITEMS_BY_CATEGORY: Record<Category, Item[]> = Object.fromEntries(
   CATEGORIES.map((c) => [c, ITEMS.filter((i) => i.category === c)]),

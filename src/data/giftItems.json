@@ -1,0 +1,102 @@
+[
+  {
+    "id": "outer_santa_coat",
+    "category": "outer",
+    "name": {
+      "ko": "산타 코트",
+      "en": "Santa Coat"
+    },
+    "color": "red",
+    "colorName": {
+      "ko": "빨강",
+      "en": "Red"
+    },
+    "colorHex": "#c4121f",
+    "box": {
+      "x": 179,
+      "y": 565,
+      "w": 664,
+      "h": 473
+    },
+    "image": "assets/clothes/gift/outer_santa_coat.webp",
+    "thumb": "assets/thumbs/outer_santa_coat.webp",
+    "zIndex": 50,
+    "native": true,
+    "gift": true
+  },
+  {
+    "id": "shoes_santa_boots",
+    "category": "shoes",
+    "name": {
+      "ko": "산타 부츠",
+      "en": "Santa Boots"
+    },
+    "color": "black",
+    "colorName": {
+      "ko": "검정",
+      "en": "Black"
+    },
+    "colorHex": "#2b2b2f",
+    "box": {
+      "x": 356,
+      "y": 1318,
+      "w": 305,
+      "h": 200
+    },
+    "image": "assets/clothes/gift/shoes_santa_boots.webp",
+    "thumb": "assets/thumbs/shoes_santa_boots.webp",
+    "zIndex": 10,
+    "native": true,
+    "gift": true
+  },
+  {
+    "id": "bottom_santa_trousers",
+    "category": "bottom",
+    "name": {
+      "ko": "산타 바지",
+      "en": "Santa Trousers"
+    },
+    "color": "red",
+    "colorName": {
+      "ko": "빨강",
+      "en": "Red"
+    },
+    "colorHex": "#b3101c",
+    "box": {
+      "x": 358,
+      "y": 1015,
+      "w": 307,
+      "h": 325
+    },
+    "image": "assets/clothes/gift/bottom_santa_trousers.webp",
+    "thumb": "assets/thumbs/bottom_santa_trousers.webp",
+    "zIndex": 20,
+    "native": true,
+    "gift": true
+  },
+  {
+    "id": "accessory_santa_beard",
+    "category": "accessory",
+    "name": {
+      "ko": "산타 수염",
+      "en": "Santa Beard"
+    },
+    "color": "white",
+    "colorName": {
+      "ko": "흰색",
+      "en": "White"
+    },
+    "colorHex": "#f6efe6",
+    "box": {
+      "x": 170,
+      "y": 598,
+      "w": 684,
+      "h": 492
+    },
+    "image": "assets/clothes/gift/accessory_santa_beard.webp",
+    "thumb": "assets/thumbs/accessory_santa_beard.webp",
+    "zIndex": 70,
+    "native": true,
+    "gift": true
+  }
+]

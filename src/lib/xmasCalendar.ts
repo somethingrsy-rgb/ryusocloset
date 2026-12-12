@@ -1,0 +1,53 @@
+/**
+ * 🎄 크리스마스 캘린더: 12월 12일부터 24일까지 하루에 한 칸씩만 열 수 있고, 칸마다 선물이 들어 있다.
+ * 선물로 받는 칼·산타 옷은 상점에서 못 산다. 어느 칸을 열었는지는 이 기기에 저장한다.
+ */
+import { actFarm } from './farm'
+import { findItem } from './game'
+import { addOwned, setWeapon } from './weapons'
+
+export const XMAS_FIRST = 12
+export const XMAS_LAST = 24
+export type XmasGift =
+  | { kind: 'coin'; amount: number; name: string }
+  | { kind: 'item'; id: string; name: string; icon: string }
+  | { kind: 'weapon'; id: string; name: string; icon: string }
+
+/** 날짜별 선물(12일 ~ 24일) */
+export const XMAS_GIFTS: Record<number, XmasGift> = {
+  12: { kind: 'coin', amount: 30, name: '코인 30개' },
+  13: { kind: 'coin', amount: 50, name: '코인 50개' },
+  14: { kind: 'item', id: 'shoes_santa_boots', name: '산타 부츠', icon: 'assets/thumbs/shoes_santa_boots.webp' },
+  15: { kind: 'coin', amount: 30, name: '코인 30개' },
+  16: { kind: 'item', id: 'bottom_santa_trousers', name: '산타 바지', icon: 'assets/thumbs/bottom_santa_trousers.webp' },
+  17: { kind: 'coin', amount: 50, name: '코인 50개' },
+  18: { kind: 'weapon', id: 'sword_xmas_candy', name: '사탕 지팡이 칼', icon: 'travel/sword/xmas_candy_up.webp' },
+  19: { kind: 'item', id: 'accessory_santa_beard', name: '산타 수염', icon: 'assets/thumbs/accessory_santa_beard.webp' },
+  20: { kind: 'item', id: 'outer_santa_coat', name: '산타 코트', icon: 'assets/thumbs/outer_santa_coat.webp' },
+  21: { kind: 'weapon', id: 'sword_xmas_ice', name: '얼음 별 칼', icon: 'travel/sword/xmas_ice_up.webp' },
+  22: { kind: 'coin', amount: 50, name: '코인 50개' },
+  23: { kind: 'coin', amount: 100, name: '코인 100개' },
+  24: { kind: 'weapon', id: 'sword_xmas_ginger', name: '진저브레드 대검', icon: 'travel/sword/xmas_ginger_up.webp' },
+}
+
+const KEY = 'ryuso.xmas.opened'
+const stamp = (day: number, now: Date) => `${now.getFullYear()}-${day}`
+const load = (): string[] => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [] } catch { return [] } }
+
+/** 오늘이 캘린더의 몇 일째 칸인지(12월 12~24일이 아니면 0) */
+export const xmasToday = (now = new Date()) => (now.getMonth() === 11 && now.getDate() >= XMAS_FIRST && now.getDate() <= XMAS_LAST ? now.getDate() : 0)
+export const isOpened = (day: number, now = new Date()) => load().includes(stamp(day, now))
+/** 오늘 칸을 아직 안 열었으면 오늘 날짜, 아니면 0 */
+export const pendingDay = (now = new Date()) => { const d = xmasToday(now); return d && !isOpened(d, now) ? d : 0 }
+
+/** 오늘 칸을 연다: 선물을 주고 선물을 돌려준다(오늘 칸이 아니거나 이미 열었으면 null) */
+export function openToday(now = new Date()): { day: number; gift: XmasGift } | null {
+  const day = pendingDay(now)
+  const gift = XMAS_GIFTS[day]
+  if (!day || !gift) return null
+  if (gift.kind === 'coin') { if (actFarm({ type: 'earn', amount: gift.amount }) !== 'saved') return null }
+  else if (gift.kind === 'item') findItem(gift.id)
+  else { addOwned(gift.id); setWeapon(gift.id) }
+  try { localStorage.setItem(KEY, JSON.stringify([...load(), stamp(day, now)])) } catch { /* 이번만 */ }
+  return { day, gift }
+}
