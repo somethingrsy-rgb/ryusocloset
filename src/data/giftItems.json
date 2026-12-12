@@ -88,10 +88,10 @@
     },
     "colorHex": "#f6efe6",
     "box": {
-      "x": 324,
-      "y": 535,
-      "w": 376,
-      "h": 271
+      "x": 375,
+      "y": 518,
+      "w": 274,
+      "h": 197
     },
     "image": "assets/clothes/gift/accessory_santa_beard.webp",
     "thumb": "assets/thumbs/accessory_santa_beard.webp",
