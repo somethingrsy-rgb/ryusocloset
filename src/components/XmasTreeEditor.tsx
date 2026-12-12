@@ -53,13 +53,16 @@ export function XmasTreeEditor({ tree, onChange, onMove, onClose }: { tree: Tree
   const btn = 'min-h-10 rounded-xl border border-[#e4d9ef] bg-[#f0e6f8] px-3 text-sm font-bold text-[#3a2c4d] disabled:opacity-40'
 
   return (
-    <div role="dialog" aria-label="트리 꾸미기" className="absolute inset-0 z-40 flex flex-col gap-2 overflow-y-auto bg-[#1b1530]/95 p-3">
+    <div role="dialog" aria-label="트리 꾸미기" className="absolute inset-0 z-40 flex flex-col gap-2 overflow-hidden bg-[#1b1530]/95 p-3">
       <div className="flex items-center justify-between">
         <p className="m-0 text-base font-black text-white">🎄 내 트리 꾸미기</p>
         <button aria-label="닫기" onClick={onClose} className="h-10 w-10 rounded-full bg-white/95 text-lg font-bold">✕</button>
       </div>
+      {/* 세로: 위에 큰 트리, 아래에 서랍 · 가로: 왼쪽 절반 트리, 오른쪽 절반 서랍 */}
+      <div className="flex min-h-0 flex-1 flex-col gap-2 landscape:flex-row">
+      <div className="grid h-[52dvh] shrink-0 place-items-center [container-type:size] landscape:h-full landscape:min-w-0 landscape:flex-1">
       <div onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-        className="sticky top-0 z-10 mx-auto aspect-[4/5] w-full max-w-[17rem] shrink-0 touch-none overflow-hidden rounded-3xl select-none" style={{ background: 'linear-gradient(#2b2f6b 0%,#6a6fbb 55%,#c6c9f0 100%)' }}>
+        className="relative shrink-0 touch-none overflow-hidden rounded-3xl select-none" style={{ width: 'min(100cqw, 80cqh)', aspectRatio: '4 / 5', background: 'linear-gradient(#2b2f6b 0%,#6a6fbb 55%,#c6c9f0 100%)' }}>
         <div className="absolute -right-[10%] -bottom-[6%] -left-[10%] h-[26%] rounded-t-[50%] bg-[#e8ecff]" />
         <div ref={box} className="absolute bottom-[7%] left-1/2 h-[84%] w-[90%] -translate-x-1/2" style={{ aspectRatio: undefined }}>
           <img src={assetUrl(tree.lights ? 'xmas/tree_lit.webp' : 'xmas/tree.webp')} alt="크리스마스 나무" draggable={false} className="pointer-events-none h-full w-full object-fill drop-shadow-[0_6px_10px_rgba(10,10,40,.45)]" />
@@ -72,7 +75,8 @@ export function XmasTreeEditor({ tree, onChange, onMove, onClose }: { tree: Tree
         </div>
         <p className="pointer-events-none absolute inset-x-3 top-2 m-0 text-center text-xs font-bold text-white [text-shadow:0_1px_3px_rgba(0,0,0,.5)]">{hand ? `나무를 눌러 걸어요 · ${ORN_NAMES[hand]}` : tree.items.length ? '구슬을 끌어서 옮기고, 손가락 두 개로 크기를 바꿔요' : got.orn ? '아래에서 구슬을 골라 보세요' : ''}</p>
       </div>
-      <div className="mx-auto flex w-full max-w-[22rem] flex-col gap-2 rounded-2xl bg-white p-3">
+      </div>
+      <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-2 overflow-y-auto rounded-2xl bg-white p-3 landscape:mx-0 landscape:max-w-none">
         <div className="flex flex-wrap items-center gap-2">
           <button className={btn} disabled={!got.lights} onClick={() => { playTap(); patch({ lights: !tree.lights }) }}>{tree.lights ? '💡 전구 끄기' : got.lights ? '💡 전구 켜기' : '💡 전구(13일 선물)'}</button>
           <button className={btn} onClick={() => { playTap(); onMove() }}>📍 여기로 옮기기</button>
@@ -101,6 +105,7 @@ export function XmasTreeEditor({ tree, onChange, onMove, onClose }: { tree: Tree
           <button className={btn} onClick={() => { setItems([]); setSel(null) }}>구슬 모두 떼기</button>
           <button className={`${btn} ml-auto bg-[#e0457b] text-white`} onClick={onClose}>다 꾸몄어요</button>
         </div>
+      </div>
       </div>
     </div>
   )
