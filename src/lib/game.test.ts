@@ -52,7 +52,7 @@ describe('여행 게임', () => {
     expect(Object.values(current).flat().some(id => dresses.some(d => d.id === id))).toBe(false)
   })
   it('아우터와 가방은 기본 제공하고 여행 배정에서 제외한다', () => {
-    const basic = ITEMS.filter(item => item.category === 'outer' || item.category === 'bag')
+    const basic = ITEMS.filter(item => !item.gift && (item.category === 'outer' || item.category === 'bag'))
     expect(basic.length).toBeGreaterThan(0)
     const assigned = new Set(Object.values(currentAssignment()).flat())
     for (const item of basic) {

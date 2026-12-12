@@ -1,0 +1,70 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+function stubStorage() {
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k), key: (i: number) => [...data.keys()][i] ?? null, get length() { return data.size } })
+}
+const load = async () => ({ x: await import('./xmasCalendar'), items: await import('./items'), game: await import('./game'), w: await import('./weapons'), farm: await import('./farm') })
+const at = (d: number, y = 2026) => new Date(y, 11, d, 10)
+
+beforeEach(() => { vi.resetModules(); stubStorage() })
+afterEach(() => vi.unstubAllGlobals())
+
+describe('크리스마스 캘린더', () => {
+  it('12월 14~24일에만 열리고 그 밖에는 0', async () => {
+    const { x } = await load()
+    expect(x.xmasToday(at(13))).toBe(0)
+    expect(x.xmasToday(at(14))).toBe(14)
+    expect(x.xmasToday(at(24))).toBe(24)
+    expect(x.xmasToday(at(25))).toBe(0)
+    expect(x.xmasToday(new Date(2026, 10, 20))).toBe(0)
+  })
+  it('14일부터 24일까지 모든 칸에 선물이 있다', async () => {
+    const { x } = await load()
+    for (let d = x.XMAS_FIRST; d <= x.XMAS_LAST; d++) expect(x.XMAS_GIFTS[d]).toBeTruthy()
+  })
+  it('하루에 한 번만 열린다', async () => {
+    const { x } = await load()
+    expect(x.pendingDay(at(14))).toBe(14)
+    expect(x.openToday(at(14))?.day).toBe(14)
+    expect(x.isOpened(14, at(14))).toBe(true)
+    expect(x.pendingDay(at(14))).toBe(0)
+    expect(x.openToday(at(14))).toBeNull()
+    expect(x.pendingDay(at(15))).toBe(15)
+  })
+  it('지나간 날 칸은 나중에 열 수 없다', async () => {
+    const { x } = await load()
+    expect(x.openToday(at(13))).toBeNull()
+    x.openToday(at(15))
+    expect(x.isOpened(14, at(15))).toBe(false)
+  })
+  it('선물 옷은 받기 전엔 잠겨 있고 받으면 풀린다(상점·길에서는 못 구한다)', async () => {
+    const { x, items, game } = await load()
+    let n = 0
+    for (const g of Object.values(x.XMAS_GIFTS)) if (g.kind === 'item') {
+      const it = items.ITEM_BY_ID[g.id]
+      expect(it?.gift).toBe(true)
+      expect(game.inPool(it)).toBe(false)
+      expect(game.isLocked(it)).toBe(true)
+      game.findItem(g.id)
+      expect(game.isLocked(it)).toBe(false)
+      n++
+    }
+    expect(n).toBe(3)
+  })
+  it('선물 칼은 기존 검보다 세고 처음엔 없다', async () => {
+    const { x, w } = await load()
+    const old = Math.max(...w.WANDS.filter((s) => s.sword && !s.gift).map((s) => s.power))
+    const gifts = w.WANDS.filter((s) => s.gift)
+    expect(gifts).toHaveLength(3)
+    for (const s of gifts) { expect(s.power).toBeGreaterThan(old); expect(w.getOwned().has(s.id)).toBe(false) }
+    expect(x.openToday(at(18))?.gift).toMatchObject({ kind: 'weapon', id: 'sword_xmas_candy' })
+    expect(w.getOwned().has('sword_xmas_candy')).toBe(true)
+  })
+  it('코인 선물은 코인을 준다', async () => {
+    const { x, farm } = await load()
+    const before = farm.getFarm().coins
+    x.openToday(at(15))
+    expect(farm.getFarm().coins).toBe(before + 30)
+  })
+})

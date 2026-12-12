@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { pendingDay } from './lib/xmasCalendar'
 import { FriendTab, HomeVisitGate, MultiplayerBar } from './components/MultiplayerBar'
 import { getMp, subscribeMp } from './lib/mp/session'
 import { setArrival } from './lib/farmCafeLink'
@@ -54,6 +55,7 @@ import './lib/farmFriends'
 const CafeGame = lazy(() => import('./components/CafeGame').then((m) => ({ default: m.CafeGame })))
 const KitchenGame = lazy(() => import('./components/KitchenGame').then((m) => ({ default: m.KitchenGame })))
 const FarmScene = lazy(() => import('./components/FarmScene').then((m) => ({ default: m.FarmScene })))
+const XmasCalendar = lazy(() => import('./components/XmasCalendar').then((m) => ({ default: m.XmasCalendar })))
 const ShopModal = lazy(() => import('./components/ShopModal').then((m) => ({ default: m.ShopModal })))
 const TravelGame = lazy(() => import('./components/TravelGame').then((m) => ({ default: m.TravelGame })))
 // 방 3D 보기: three.js 가 커서 3D 를 켤 때만 받는다
@@ -134,6 +136,8 @@ export default function App() {
   const [canUndoRoom, setCanUndoRoom] = useState(false)
   const [selection, setSelection] = useState<Selection>(null)
   const [modal, setModal] = useState<ModalKind>(null)
+  // 🎄 크리스마스 캘린더: 12월 14~24일, 오늘 칸을 아직 안 열었으면 앱을 켤 때 보여 준다
+  const [xmas, setXmas] = useState(() => pendingDay() > 0)
   const [toast, setToast] = useState<string | null>(null)
   const figureRef = useRef<HTMLDivElement>(null)
   const dropRef = useRef<HTMLDivElement>(null)
@@ -448,6 +452,7 @@ export default function App() {
         <div className={`flex min-h-0 flex-1 gap-2 ${split ? 'flex-row' : 'flex-col'}`}>
           <div className={split ? `relative h-full flex-none ${wideMain ? 'w-full' : mode === 'room' || mode === 'travel' ? 'w-[65%]' : 'w-[58%]'}` : 'relative min-h-0 flex-1'}>
             <Suspense fallback={null}>
+            {xmas && <XmasCalendar onClose={() => setXmas(false)} />}
             {mode === 'shop' ? (
               <ShopModal onClose={() => setMode(shopFrom.current)} onWear={wearFound} outfit={outfit} tweaks={tweaks} />
             ) : mode === 'cafe' ? (

@@ -23,7 +23,7 @@ export function WeaponShop({ onClose }: { onClose: () => void }) {
         <p className="mt-0 mb-1 text-center text-base font-black text-[#7a3d8f]">🪄 마법 상점</p>
         <p className="mt-0 mb-2 text-center text-xs font-bold text-black/50">가진 것은 눌러서 고르고, 🔒 는 코인으로 사요 · <CoinIcon /> {farm.coins}</p>
         <div className="grid min-h-0 grid-cols-4 gap-2 overflow-y-auto">
-          {WANDS.map((it) => {
+          {WANDS.filter((it) => !it.gift || owned.has(it.id)).map((it) => {
             const have = owned.has(it.id)
             return (
               <button key={it.id} aria-label={`${it.name}${have ? '' : ` (${it.price}코인)`}`} aria-pressed={wand === it.id} onClick={() => { playTap(); if (have) { setWeapon(it.id); onClose() } else setBuying(it.id) }}

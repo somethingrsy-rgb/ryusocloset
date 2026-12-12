@@ -66,8 +66,8 @@ const hash = (s: string) => {
   return h >>> 0
 }
 
-export const inPool = (i: Pick<Item, 'id' | 'category' | 'native'>) =>
-  !!i.native && !i.id.startsWith('custom_') && POOL_CATEGORIES.includes(i.category)
+export const inPool = (i: Pick<Item, 'id' | 'category' | 'native' | 'gift'>) =>
+  !!i.native && !i.gift && !i.id.startsWith('custom_') && POOL_CATEGORIES.includes(i.category)
 
 /** 캠핑 용품은 테마 소품 탭에 있지만 처음부터 쓸 수 있다 (여행에서 찾는 대상이 아님) */
 export const inRoomPool = (item: Pick<RoomItemDef, 'id' | 'theme'>) => !!item.theme && item.theme !== 'camp' && !isCustomRoomItem(item)
@@ -166,7 +166,7 @@ function set(next: GameState) {
 }
 
 /** 이 아이템이 지금 잠겨 있는가 (게임 대상이고 아직 못 찾았고 잠금이 켜져 있음) */
-export const isLocked = (i: Pick<Item, 'id' | 'category' | 'native'>) => state.lock && inPool(i) && !state.found.includes(i.id)
+export const isLocked = (i: Pick<Item, 'id' | 'category' | 'native' | 'gift'>) => ((state.lock && inPool(i)) || !!i.gift) && !state.found.includes(i.id)
 
 export const isFound = (id: string) => state.found.includes(id)
 

@@ -15,6 +15,8 @@ export interface Item {
   zIndex: number
   /** 현재 아바타 기준으로 새로 그린 옷 (조립 탭의 하의로 쓸 수 있음) */
   native?: boolean
+  /** 크리스마스 캘린더 선물: 상점·길에서는 못 구하고 선물로만 받는다 */
+  gift?: boolean
 }
 
 /** 카테고리 → 착용 중인 아이템 id */
