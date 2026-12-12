@@ -158,6 +158,18 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
     backdrop.renderOrder = -1
     scene.add(backdrop)
   }
+  // 눈 내리는 모습: 화면 위에 눈송이 그림 두 겹이 다른 속도·크기로 내려온다(가까운 눈은 크고 빠르게)
+  let snowEl: HTMLDivElement | null = null
+  if (WINTER && !opts.bare) {
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative'
+    const url = assetUrl('fx/snowfall.webp'), layers: [number, number, number, number][] = [[900, 14, -80, 0.9], [560, 8, 50, 1], [340, 5, -30, 0.8]]
+    snowEl = document.createElement('div')
+    Object.assign(snowEl.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden', zIndex: '1' })
+    snowEl.setAttribute('aria-hidden', 'true')
+    snowEl.innerHTML = `<style>${layers.map(([sz, , dx], i) => `@keyframes cw-snow${i}{from{background-position:0 0}to{background-position:${dx}px ${sz}px}}`).join('')}@media (prefers-reduced-motion:reduce){.cw-snow{animation:none!important}}</style>` +
+      layers.map(([sz, sec, , op], i) => `<div class="cw-snow" style="position:absolute;inset:0;opacity:${op};background:url(${url}) 0 0/${sz}px ${sz}px;animation:cw-snow${i} ${sec}s linear infinite"></div>`).join('')
+    el.appendChild(snowEl)
+  }
   // 구름
   const cloudGeo = keep(new THREE.SphereGeometry(1, 12, 10))
   const cloudMat = keep(new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35 }))
@@ -475,6 +487,7 @@ export function createWorld(el: HTMLElement, opts: { bounds: number; start: Move
       owned.forEach((x) => x.dispose())
       renderer.dispose()
       dom.remove()
+      snowEl?.remove()
     },
   }
 }
