@@ -12,7 +12,7 @@ import { assetUrl } from '../lib/items'
 import { playOrder, playServe, playTap } from '../lib/sound'
 import { SPARKLE_IMG } from './Sparkle'
 import { WANDS, WEAPON_BY_ID, WEAPON_SCALE, getWeapon } from '../lib/weapons'
-import { ANIMAL_H, emojiCanvas, type World } from './world3d'
+import { ANIMAL_H, AVATAR_H, emojiCanvas, type World } from './world3d'
 
 export interface BossUi { type: number; hp: number; max: number; far: number; fight: boolean; friends: string[] }
 export interface BossDone { type: number; friends: string[]; isNew: boolean }
@@ -81,7 +81,7 @@ export function attachBoss(w: World, room: Room, opts: {
       api.zap(wp.power, wpTex.get(wp.fx))
     },
     zap: (power, tex) => {
-      if (!bs.fight || !on()) return
+      if (!bs.fight || !on() || performance.now() < stunUntil) return
       const id = bs.id, from = new THREE.Vector3(w.me.x, 1.4, w.me.z), t = to(), ft = tex ?? fxTex[0]
       playTap()
       fx.push({ sp: spark(ft, from, 0.6 + power * 0.2), v: new THREE.Vector3(), life: 0, max: 0.35, from, to: t, onHit: () => {
@@ -91,6 +91,50 @@ export function attachBoss(w: World, room: Room, opts: {
         hitBoss(room, id, power)
       } })
     },
+  }
+  // 💥 대왕 몬스터의 공격: 싸우는 동안 가끔 내 발밑을 노린다. 빨간 동그라미가 뜨고 1초 뒤에 떨어지니 걸어서 피하면 된다.
+  // 맞으면 뒤로 밀려나고 2초 동안 마법을 못 쓴다(💫). 하트(점수)는 줄지 않는다 — 몬스터는 다치지 않게 장난만 친다.
+  let stunUntil = 0, nextAtk = 0, atk: { x: number; z: number; t: number; orb: THREE.Sprite } | null = null
+  const warn = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.4, 40), new THREE.MeshBasicMaterial({ color: 0xff3b6b, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false }))
+  warn.rotation.x = -Math.PI / 2; warn.position.y = 0.06; warn.visible = false; w.scene.add(warn)
+  const dizzy = new THREE.Sprite(new THREE.SpriteMaterial({ map: w.texOf(emojiCanvas('💫')), transparent: true, depthWrite: false, depthTest: false }))
+  dizzy.scale.setScalar(1.1); dizzy.renderOrder = 10; dizzy.visible = false; w.scene.add(dizzy)
+  const orbTex = w.texOf(emojiCanvas('🔮'))
+  const ATK_WARN = 1.1
+  const attackFrame = (dt: number, now: number) => {
+    const t = performance.now()
+    dizzy.visible = t < stunUntil
+    if (dizzy.visible) { dizzy.position.set(w.me.x, AVATAR_H + 0.35, w.me.z); dizzy.material.rotation += dt * 5 }
+    if (atk) {
+      atk.t += dt
+      const u = Math.min(1, atk.t / ATK_WARN)
+      warn.visible = true; warn.position.x = atk.x; warn.position.z = atk.z; warn.scale.setScalar(1.25 - u * 0.25); (warn.material as THREE.MeshBasicMaterial).opacity = 0.35 + u * 0.5
+      atk.orb.position.set(bs.x + (atk.x - bs.x) * u, BOSS_H * 0.6 * (1 - u) + 0.4 + Math.sin(u * Math.PI) * 1.6, bs.z + (atk.z - bs.z) * u)
+      atk.orb.material.rotation += dt * 8
+      if (u >= 1) {
+        w.scene.remove(atk.orb); atk.orb.material.dispose()
+        warn.visible = false
+        if (Math.hypot(w.me.x - atk.x, w.me.z - atk.z) < 1.5 && bs.fight) {
+          stunUntil = t + 2000; bs.shake = 0.4; playServe()
+          // 몬스터 반대쪽으로 밀려난다
+          const dx = w.me.x - bs.x, dz = w.me.z - bs.z, l = Math.hypot(dx, dz) || 1
+          w.walkTo(w.me.x + (dx / l) * 2.5, w.me.z + (dz / l) * 2.5)
+          for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; fx.push({ sp: spark(fxTex[1], new THREE.Vector3(w.me.x, 1, w.me.z), 0.4), v: new THREE.Vector3(Math.cos(a) * 2, 1.5, Math.sin(a) * 2), life: 0, max: 0.7 }) }
+        }
+        atk = null
+      }
+      return
+    }
+    warn.visible = false
+    if (!bs.fight || bs.hp <= 0) { nextAtk = 0; return }
+    if (nextAtk === 0) nextAtk = now + 3500
+    if (now >= nextAtk && t >= stunUntil) {
+      nextAtk = now + 5000 + Math.random() * 3000
+      const orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: orbTex, transparent: true, depthWrite: false }))
+      orb.scale.setScalar(0.9); orb.renderOrder = 9; w.scene.add(orb)
+      atk = { x: w.me.x, z: w.me.z, t: 0, orb }
+      playOrder()
+    }
   }
   // 손에 든 마법봉·검(산책과 같은 자리·같은 크기)
   const wpTex = new Map<string, THREE.Texture>(), handTex = new Map<string, THREE.Texture>()
@@ -115,6 +159,7 @@ export function attachBoss(w: World, room: Room, opts: {
   }
   w.onFrame((dt, now) => {
     holdFrame(dt, now)
+    attackFrame(dt, now)
     const mp = getMp(), b = mp.status === 'on' ? mp.bosses[room] ?? null : null
     // 장소(산책·농장·카페)마다 한 마리: 없거나 풀리고 조금 지났으면 누군가(먼저 한 사람) 새로 낸다(트랜잭션이라 동시에 해도 하나)
     if (mp.status === 'on' && bossCanRespawn(b, serverNow()) && now - spawnTry > 3000) {
