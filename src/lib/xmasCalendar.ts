@@ -51,8 +51,14 @@ function migrate(now: Date) {
 /** 오늘이 캘린더의 몇 일째 칸인지(12월 12~24일이 아니면 0) */
 export const xmasToday = (now = new Date()) => (now.getMonth() === 11 && now.getDate() >= XMAS_FIRST && now.getDate() <= XMAS_LAST ? now.getDate() : 0)
 export const isOpened = (day: number, now = new Date()) => { migrate(now); return load().includes(stamp(day, now)) }
-/** 오늘 칸을 아직 안 열었으면 오늘 날짜, 아니면 0 */
-export const pendingDay = (now = new Date()) => { const d = xmasToday(now); return d && !isOpened(d, now) ? d : 0 }
+/** 지금 열 수 있는 마지막 칸(12월 12일부터는 오늘까지, 24일이 지나도 24일까지). 아직이면 0 */
+export const openLimit = (now = new Date()) => (now.getMonth() === 11 && now.getDate() >= XMAS_FIRST ? Math.min(now.getDate(), XMAS_LAST) : 0)
+/** 못 받고 지나간 칸도 열 수 있다: 이 칸이 지금 열 수 있고 아직 안 열렸는지 */
+export const canOpenDay = (day: number, now = new Date()) => day >= XMAS_FIRST && day <= openLimit(now) && !!XMAS_GIFTS[day] && !isOpened(day, now)
+/** 아직 안 받은 칸 중 가장 이른 날(열 수 있는 것이 없으면 0) */
+export const pendingDay = (now = new Date()) => { for (let d = XMAS_FIRST; d <= openLimit(now); d++) if (canOpenDay(d, now)) return d; return 0 }
+/** 아직 안 받은 칸 수 */
+export const pendingCount = (now = new Date()) => { let n = 0; for (let d = XMAS_FIRST; d <= openLimit(now); d++) if (canOpenDay(d, now)) n++; return n }
 
 /** 선물을 준다. 되돌릴 수 있게 "새로 받은 것"을 돌려준다(코인은 준 만큼) */
 function grant(gift: XmasGift): DevLog | null {
@@ -64,11 +70,11 @@ function grant(gift: XmasGift): DevLog | null {
   return log
 }
 
-/** 오늘 칸을 연다: 선물을 주고 선물을 돌려준다(오늘 칸이 아니거나 이미 열었으면 null) */
-export function openToday(now = new Date()): { day: number; gift: XmasGift } | null {
-  const day = pendingDay(now)
+/** 칸을 연다: 선물을 주고 돌려준다(오늘까지의 칸만, 이미 열었으면 null). 날을 안 주면 가장 이른 안 받은 칸 */
+export function openToday(now = new Date(), which?: number): { day: number; gift: XmasGift } | null {
+  const day = which ?? pendingDay(now)
   const gift = XMAS_GIFTS[day]
-  if (!day || !gift) return null
+  if (!day || !gift || !canOpenDay(day, now)) return null
   if (!grant(gift)) return null
   try { localStorage.setItem(KEY, JSON.stringify([...load(), stamp(day, now)])) } catch { /* 이번만 */ }
   return { day, gift }

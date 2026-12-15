@@ -26,18 +26,26 @@ describe('크리스마스 캘린더', () => {
   })
   it('하루에 한 번만 열린다', async () => {
     const { x } = await load()
+    for (const d of [12, 13]) x.openToday(at(14), d)
     expect(x.pendingDay(at(14))).toBe(14)
-    expect(x.openToday(at(14))?.day).toBe(14)
+    expect(x.openToday(at(14), 14)?.day).toBe(14)
     expect(x.isOpened(14, at(14))).toBe(true)
     expect(x.pendingDay(at(14))).toBe(0)
-    expect(x.openToday(at(14))).toBeNull()
+    expect(x.openToday(at(14), 14)).toBeNull()
     expect(x.pendingDay(at(15))).toBe(15)
   })
-  it('지나간 날 칸은 나중에 열 수 없다', async () => {
+  it('못 받고 지나간 칸도 열 수 있다(15일에 12·13·14일 선물도)', async () => {
     const { x } = await load()
     expect(x.openToday(at(11))).toBeNull()
-    x.openToday(at(15))
-    expect(x.isOpened(14, at(15))).toBe(false)
+    expect(x.pendingCount(at(15))).toBe(4)
+    expect(x.openToday(at(15))?.day).toBe(12)
+    expect(x.openToday(at(15), 14)?.day).toBe(14)
+    expect(x.openToday(at(15), 16)).toBeNull() // 아직 안 온 날은 못 연다
+    expect(x.pendingCount(at(15))).toBe(2)
+    expect(x.pendingCount(at(30))).toBe(11) // 24일이 지나도 못 받은 것은 24일까지 열 수 있다
+    expect(x.openToday(at(15), 13)?.day).toBe(13)
+    expect(x.openToday(at(15), 15)?.day).toBe(15)
+    expect(x.pendingCount(at(15))).toBe(0)
   })
   it('선물 옷은 받기 전엔 잠겨 있고 받으면 풀린다(상점·길에서는 못 구한다)', async () => {
     const { x, items, game } = await load()
@@ -59,7 +67,7 @@ describe('크리스마스 캘린더', () => {
     const gifts = w.WANDS.filter((s) => s.gift)
     expect(gifts).toHaveLength(3)
     for (const s of gifts) { expect(s.power).toBeGreaterThan(old); expect(w.getOwned().has(s.id)).toBe(false) }
-    expect(x.openToday(at(19))?.gift).toMatchObject({ kind: 'weapon', id: 'sword_xmas_candy' })
+    expect(x.openToday(at(19), 19)?.gift).toMatchObject({ kind: 'weapon', id: 'sword_xmas_candy' })
     expect(w.getOwned().has('sword_xmas_candy')).toBe(true)
   })
   it('스노우볼은 받기 전엔 방 꾸미기에 안 보이고 받으면 보인다', async () => {
@@ -68,7 +76,7 @@ describe('크리스마스 캘린더', () => {
     const d = room.ROOM_ITEM_BY_ID['furniture_snow_globe']
     expect(d?.gift).toBe(true)
     expect(game.isRoomLocked(d)).toBe(true)
-    expect(x.openToday(at(20))?.gift).toMatchObject({ kind: 'room', id: 'furniture_snow_globe' })
+    expect(x.openToday(at(20), 20)?.gift).toMatchObject({ kind: 'room', id: 'furniture_snow_globe' })
     expect(game.isRoomLocked(d)).toBe(false)
   })
   it('올려 준 아이템 8개가 모두 캘린더 선물에 들어 있고 12일 첫 칸부터 아이템이다', async () => {
@@ -80,7 +88,7 @@ describe('크리스마스 캘린더', () => {
   it('코인 선물은 코인을 준다', async () => {
     const { x, farm } = await load()
     const before = farm.getFarm().coins
-    x.openToday(at(23))
+    x.openToday(at(23), 23)
     expect(farm.getFarm().coins).toBe(before + 100)
   })
   it('예전 순서로 12일 칸을 이미 열었던 사람은 새 12일 선물(나무)을 한 번 채워 받는다', async () => {
@@ -94,7 +102,7 @@ describe('크리스마스 캘린더', () => {
     const { x } = await load()
     const t = await import('./xmasTree')
     expect(t.treeGot()).toEqual({ tree: false, lights: false, orn: false })
-    x.openToday(at(12)); x.openToday(at(13)); x.openToday(at(14))
+    x.openToday(at(14), 12); x.openToday(at(14), 13); x.openToday(at(14), 14)
     expect(t.treeGot()).toEqual({ tree: true, lights: true, orn: true })
   })
   it('개발자 모드: 날짜와 상관없이 전부 열 수 있고, 끄면 받은 선물이 원래대로 돌아간다', async () => {
